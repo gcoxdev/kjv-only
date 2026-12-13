@@ -17,6 +17,6 @@ export function QuizMap({ question: q, answer, onChange, disabled }: { question:
         </g>;
       })}
     </svg>
-    <p className="text-xs text-muted-foreground">Approximate locations and simplified geography, not historical shorelines or exact sites. Choose a marker or its equivalent description below.</p>
+    <p className="text-xs text-muted-foreground">Approximate locations and simplified geography, not historical shorelines or exact sites. Choose a marker or its description.</p>
   </figure>;
 }

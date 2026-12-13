@@ -80,6 +80,17 @@ test('reading quiz preference defaults off; chapter-only ending can resume witho
   expect((await saved(page)).sessions.map(s=>s.id)).toEqual(before.sessions.map(s=>s.id));
 });
 
+test('a completed reading quiz can open the regular quiz setup', async ({page}) => {
+  await settings(page, 'Chapter only');
+  await readChapter(page, 'GEN.1');
+  const dialog = quizDialog(page);
+  await expect(dialog.getByRole('button', {name: 'Submit answer'})).toBeInViewport({ratio: 1});
+  await finishCurrent(page, dialog);
+  await dialog.getByRole('button', {name: 'Start another quiz'}).click();
+  await expect(dialog.getByRole('button', {name: 'Start quiz', exact: true})).toBeInViewport({ratio: 1});
+  await expect(dialog.getByText('No remaining quizzes in this sequence.')).toHaveCount(0);
+});
+
 for(const [code, scopes] of [['RUT.4',['chapter','book']],['MAL.4',['chapter','book','OT']]] as const) test(`${code} offers its canonical milestone scopes`,async({page})=>{
   await settings(page,'Chapter and milestone quizzes');
   await readChapter(page,code);
@@ -95,6 +106,11 @@ test('Revelation sequence supports completion, skip, resume, and idempotent back
   await readChapter(page,'REV.22');
   const dialog=quizDialog(page), quiz=dialog.getByRole('region',{name:'Bible quiz',exact:true});
   await expect(quiz.getByRole('button',{name:'Submit answer',exact:true})).toBeVisible();
+  await expect(quiz.getByRole('button',{name:'Submit answer',exact:true})).toBeInViewport({ratio:1});
+  await expect(quiz.getByRole('button',{name:'Skip this quiz',exact:true})).toBeHidden();
+  await quiz.locator('summary').filter({hasText:/^Reading sequence/}).click();
+  await expect(quiz.getByRole('button',{name:'Skip this quiz',exact:true})).toBeVisible();
+  await quiz.locator('summary').filter({hasText:/^Reading sequence/}).click();
   await expect(quiz.locator('ol[aria-label="Reading quiz sequence"]').locator('li')).toHaveCount(4);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('kjv-read-chapters-v1')!))).toEqual(['65:21']);
   expect((await saved(page)).readingFlows![0].steps.map(s=>s.scope)).toEqual(['chapter','book','NT','bible']);
@@ -136,6 +152,7 @@ test('Revelation sequence supports completion, skip, resume, and idempotent back
 test('existing quiz is preserved and rereading does not duplicate a pending sequence',async({page})=>{
   await settings(page,'Chapter and milestone quizzes');
   const home=await quizHome(page);
+  await home.locator('summary').filter({hasText:/^Filters/}).click();
   await home.getByRole('switch',{name:'Only chapters marked read',exact:true}).click();
   await home.getByRole('button',{name:'Start quiz',exact:true}).click();
   await expect(home.getByRole('button',{name:'Submit answer',exact:true})).toBeVisible();

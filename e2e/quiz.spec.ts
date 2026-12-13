@@ -210,6 +210,7 @@ for(const width of [390,1280]) test(`sidebar quiz, interactive controls, evidenc
   await sidebar.getByRole('button',{name:'Quiz',exact:true}).click();
   const quiz=sidebar.getByRole('region',{name:'Bible quiz',exact:true});
   await expect(quiz.getByRole('button',{name:'Start quiz',exact:true})).toBeVisible();
+  await quiz.locator('summary').filter({hasText:/^Filters/}).click();
   for (const [label, option] of [['Scope', 'Whole Bible'], ['Question format', 'Family tree']]) {
     await quiz.getByRole('combobox', {name:label, exact:true}).click();
     await page.getByRole('option', {name:option, exact:true}).click();
@@ -235,6 +236,7 @@ for(const width of [390,1280]) test(`sidebar quiz, interactive controls, evidenc
 
 test('takeover makes the other view read-only and importing twice is idempotent',async({page,context})=>{
   const quiz=await quizPanel(page);
+  await quiz.locator('summary').filter({hasText:/^Filters/}).click();
   for (const [label, option] of [['Scope', 'Whole Bible'], ['Question format', 'Map']]) {
     await quiz.getByRole('combobox', {name:label, exact:true}).click();
     await page.getByRole('option', {name:option, exact:true}).click();
@@ -325,6 +327,7 @@ test('large-bank browsing pages results, searches all questions, and opens chapt
 
 for (const example of ['Ordering', 'Timeline', 'Short answer']) test(`${example} controls grade and persist every selected exercise`, async ({page})=>{
   const quiz=await quizPanel(page,390);
+  await quiz.locator('summary').filter({hasText:/^Filters/}).click();
   for (const [label, option] of [['Scope', 'Whole Bible'], ['Question format', example]]) {
     await quiz.getByRole('combobox', {name:label, exact:true}).click();
     await page.getByRole('option', {name:option, exact:true}).click();
@@ -344,6 +347,7 @@ test('question format respects chapter, skill and assessment settings on mobile'
   const quiz = await quizPanel(page, 390);
   const bank: QuizBank = await (await page.request.get('/data/quiz-pilot-v1.json')).json();
   const creation = bank.questions.find(q => q.id === 'creation-order')!;
+  await quiz.locator('summary').filter({hasText:/^Filters/}).click();
   for (const [label, option] of [['Skill', 'Event sequence'], ['Question format', 'Ordering'], ['Difficulty', creation.difficulty], ['Mode', 'Assessment · feedback at end']]) {
     await quiz.getByRole('combobox', {name:label, exact:true}).click();
     await page.getByRole('option', {name:option, exact:true}).click();
@@ -469,6 +473,7 @@ for (const sample of [
   { book: 'Hebrews', chapter: '11', count: 1, exercise: '58-11-6' },
 ]) test(`${sample.book} chapter exercises grade and save on a narrow screen`,async({page})=>{
   const quiz=await quizPanel(page,390);
+  await quiz.locator('summary').filter({hasText:/^Filters/}).click();
   for (const [label,value] of [['Book',sample.book],['Chapter',sample.chapter],['Difficulty','Hard']]) {
     await quiz.getByRole('combobox',{name:label,exact:true}).click();
     await page.getByRole('option',{name:value,exact:true}).click();
@@ -497,6 +502,7 @@ test('broader connections respect scope and keep progress outside chapter object
   await page.getByRole('option', {name:'Whole Bible', exact:true}).click();
   await quiz.getByRole('combobox', {name:'Question set', exact:true}).click();
   await page.getByRole('option', {name:'Broader connections', exact:true}).click();
+  await quiz.locator('summary').filter({hasText:/^Filters/}).click();
   await quiz.getByRole('combobox', {name:'Skill', exact:true}).click();
   await page.getByRole('option', {name:'Bible structure', exact:true}).click();
   await expect(quiz.getByText('Up to 5 questions.', {exact:false})).toBeVisible();
@@ -534,6 +540,7 @@ test('broader connections respect scope and keep progress outside chapter object
   await quiz.getByRole('button', {name:'Start', exact:true}).click();
   await quiz.getByRole('combobox', {name:'Scope', exact:true}).click();
   await page.getByRole('option', {name:'New Testament', exact:true}).click();
+  await quiz.locator('summary').filter({hasText:/^Filters/}).click();
   await quiz.getByRole('combobox', {name:'Difficulty', exact:true}).click();
   await page.getByRole('option', {name:'Medium', exact:true}).click();
   await expect(quiz.getByText('Up to 1 question.', {exact:false})).toBeVisible();
@@ -543,6 +550,7 @@ test('broader connections respect scope and keep progress outside chapter object
   await expect(quiz.getByRole('region', {name:'Answer feedback'})).toContainText('Correct');
   await quiz.getByRole('button', {name:'Finish quiz', exact:true}).click();
   await quiz.getByRole('button', {name:'Start another quiz', exact:true}).click();
+  await quiz.locator('summary').filter({hasText:/^Filters/}).click();
   await quiz.getByRole('combobox', {name:'Difficulty', exact:true}).click();
   await page.getByRole('option', {name:'Mixed difficulty', exact:true}).click();
   await quiz.getByRole('combobox', {name:'Scope', exact:true}).click();
@@ -852,6 +860,7 @@ for (const width of [390,1280]) test(`regional quiz maps work with keyboard and 
 
 test('Genesis book family practice includes the growing cross-chapter pool',async({page})=>{
   const quiz=await quizPanel(page,390);
+  await quiz.locator('summary').filter({hasText:/^Filters/}).click();
   for (const [label,option] of [['Scope','Book'],['Book','Genesis'],['Question set','Broader connections'],['Skill','People and family']]) {
     await quiz.getByRole('combobox',{name:label,exact:true}).click();
     await page.getByRole('option',{name:option,exact:true}).click();
@@ -868,3 +877,48 @@ test('Genesis book family practice includes the growing cross-chapter pool',asyn
   }
   expect(await quiz.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
 });
+
+for (const [width, height] of [[320, 568], [390, 844]]) {
+  test(`quiz actions stay in reach and questions start at the top at ${width}×${height}`, async ({page}) => {
+    const quiz = await quizPanel(page, width);
+    await page.setViewportSize({width, height});
+    const button = (name: string) => quiz.getByRole('button', {name, exact: true});
+    await expect(button('Start quiz')).toBeInViewport({ratio: 1});
+    await expect(quiz.getByRole('combobox', {name:'Skill', exact:true})).toBeHidden();
+    await expect(button('Practice verse memory')).toBeHidden();
+    const filters = quiz.locator('summary').filter({hasText:/^Filters/});
+    await filters.click();
+    await expect(button('Start quiz')).toBeInViewport({ratio: 1});
+    await quiz.getByRole('switch', {name:'Only chapters marked read'}).click();
+    await filters.click();
+    await expect(filters).toContainText('Read chapters only');
+    await expect(button('Start quiz')).toBeDisabled();
+    await filters.click();
+    await button('Clear filters').click();
+    await expect(button('Start quiz')).toBeEnabled();
+
+    const bank: QuizBank = await (await page.request.get('/data/quiz-pilot-v1.json')).json();
+    const questions = ['book-order-bible','01-1-2'].map(id => bank.questions.find(q => q.id === id)!);
+    await importPracticeSession(page, quiz, bank, questions, 'long-then-short');
+    const actions = quiz.getByRole('navigation', {name:'Quiz question actions'});
+    await expect(actions).toBeInViewport({ratio: 1});
+    await expect(quiz.getByRole('heading', {name:questions[0].prompt})).toBeInViewport();
+    await quiz.evaluate(el => { el.scrollTop = el.scrollHeight / 2; });
+    await expect(actions).toBeInViewport({ratio: 1});
+    await button('Skip').click();
+    await expect(button('Next')).toBeInViewport({ratio: 1});
+    await quiz.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await button('Next').click();
+    await expect(quiz.getByRole('heading', {name:questions[1].prompt})).toBeFocused();
+    await expect(button('Submit answer')).toBeInViewport({ratio: 1});
+    expect(await quiz.evaluate(el => el.scrollTop === 0 && el.scrollWidth <= el.clientWidth)).toBe(true);
+    await button('Skip').click();
+    await expect(button('Finish quiz')).toBeInViewport({ratio: 1});
+    await button('Finish quiz').click();
+    const review = quiz.getByRole('region', {name:'Review answers'});
+    await expect(review.locator('summary')).toHaveCount(2);
+    await expect(review.getByRole('region', {name:'Answer feedback'})).toHaveCount(0);
+    await review.locator('summary').last().click();
+    await expect(review.getByRole('region', {name:'Answer feedback'})).toContainText(questions[1].explanation);
+  });
+}

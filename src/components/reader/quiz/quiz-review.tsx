@@ -48,8 +48,8 @@ export function QuizReview({ objectives, stats, now, pending, onReview }: {
       </details> : <p className="text-sm text-muted-foreground">Complete a quiz to schedule reviews.</p>}
       {!summary.due && summary.count > 0 ? <p className="text-sm">You’re caught up on scheduled reviews.</p> : null}
     </CardContent>
-    <CardFooter>
+    {summary.count ? <CardFooter>
       <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={pending || !summary.missed} onClick={() => onReview("missed")}>Review mistakes</Button><Button size="sm" variant="outline" disabled={pending || !summary.due} onClick={() => onReview("due")}>Practice due items</Button></div>
-    </CardFooter>
+    </CardFooter> : null}
   </Card>;
 }

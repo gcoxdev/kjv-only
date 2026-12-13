@@ -74,8 +74,8 @@ export function QuizMastery({ bank, stats, pending, onPractice }: {
   const counts = groups.get(tree.id)!.counts;
   return <Card aria-label="Mastery explorer">
       <CardHeader className="pb-3"><CardTitle>Mastery explorer</CardTitle><QuizHelp title="Mastery explorer"><p>Browse by testament, book, and chapter. Questions linking passages appear under their shared book, testament, or Bible scope.</p><p>Filters apply to this view and its practice buttons, not badge requirements. Practice uses your chosen question count and may include unread chapters.</p></QuizHelp></CardHeader>
-      <CardContent className="flex flex-col gap-4 pb-4">
-        <FieldGroup className="grid @lg:grid-cols-2">
+      <CardContent className="flex flex-col gap-2">
+        <FieldGroup className="grid gap-2 @2xl:grid-cols-3">
           <QuizSelect label="Mastery exercise set" value={exerciseSet} onChange={setExerciseSet} items={[{ value: "core", label: "Core quizzes" }, { value: "memory", label: "Optional verse memory" }, { value: "book-order", label: "Optional book ordering" }]} />
           <QuizSelect label="Mastery skill" value={skill} onChange={setSkill} items={[{ value: "all", label: "All skills" }, ...Object.entries(QUIZ_SKILLS).map(([value, label]) => ({ value, label }))]} />
           <QuizSelect label="Mastery difficulty" value={difficulty} onChange={setDifficulty} items={[{ value: "all", label: "All difficulties" }, ...["Easy", "Medium", "Hard"].map(value => ({ value, label: value }))]} />
@@ -92,15 +92,15 @@ export function QuizCompletionBadges({ bank, attempts }: { bank: QuizBank; attem
   const coreTree = useMemo(() => quizMasteryTree({ ...bank, questions: bank.questions.filter(q => !q.practiceSet) }), [bank]);
   const badges = useMemo(() => quizCompletionBadges(QUIZ_COVERAGE_RELEASES, attempts), [attempts]);
   const visibleBadges = badges.filter(b => (badgeLevel === "all" || badgeLevel === b.level) && (badgeKind === "all" || badgeKind === b.kind));
-  return <Card aria-label="Completion badges">
+  return <Card aria-label="Completion badges" className="col-span-full">
       <CardHeader className="pb-3"><CardTitle className="flex items-center gap-2"><AwardIcon className="size-5" />Completion badges</CardTitle><QuizHelp title="Completion badges"><p>Learn every objective in a scope to earn Learned. Recall each correctly without help in separate sessions at least seven days apart for Mastered.</p><p>Badges follow fixed question sets. Broader badges require every included chapter and connection. New questions and later mistakes do not remove earned badges.</p><p>Backups restore badges; resetting quiz progress removes them.</p></QuizHelp></CardHeader>
-      <CardContent className="flex flex-col gap-4 pb-4">
+      <CardContent className="flex flex-col gap-2">
         <p className="text-sm">{badges.filter(b => b.kind === "Learned").length} Learned badges · {badges.filter(b => b.kind === "Mastered").length} Mastered badges</p>
         <p className="text-xs text-muted-foreground">{QUIZ_COVERAGE_RELEASES.at(-1)!.label} · {coreTree.coveredChapters}/{coreTree.totalChapters} chapters</p>
-        <FieldGroup className="grid @lg:grid-cols-2">
+        {badges.length ? <FieldGroup className="grid gap-2 @lg:grid-cols-2">
           <QuizSelect label="Badge level" value={badgeLevel} onChange={v => { setBadgeLevel(v); setBadgeLimit(10); }} items={[{ value: "all", label: "All levels" }, { value: "chapter", label: "Chapter" }, { value: "book", label: "Book" }, { value: "testament", label: "Testament" }, { value: "bible", label: "Whole Bible" }]} />
           <QuizSelect label="Badge achievement" value={badgeKind} onChange={v => { setBadgeKind(v); setBadgeLimit(10); }} items={[{ value: "all", label: "Learned and Mastered" }, { value: "Learned", label: "Learned" }, { value: "Mastered", label: "Mastered" }]} />
-        </FieldGroup>
+        </FieldGroup> : null}
         {visibleBadges.length ? <ul aria-label="Earned completion badges" className="flex flex-col gap-3">{visibleBadges.slice(0, badgeLimit).map(b => <li key={b.id} className="flex flex-col items-start gap-1">
           <Badge variant={b.kind === "Mastered" ? "default" : "secondary"}>{b.label} · {b.kind}</Badge>
           <p className="text-xs text-muted-foreground">{b.releaseLabel} · {b.objectiveCount} objectives · <time dateTime={new Date(b.earnedAt).toISOString()}>{new Date(b.earnedAt).toLocaleDateString()}</time></p>

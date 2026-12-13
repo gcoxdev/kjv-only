@@ -6,6 +6,7 @@ async function openQuiz(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/#tab=0&tabs=h&layout=Quiz:quiz');
   const quiz = page.getByRole('region', { name: 'Bible quiz', exact: true }).first();
+  await quiz.locator('summary').filter({hasText:/^Optional challenges/}).click();
   await expect(quiz.getByRole('button', { name: 'Practice verse memory', exact: true })).toBeVisible();
   return quiz;
 }
