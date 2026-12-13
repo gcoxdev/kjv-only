@@ -325,6 +325,17 @@ export function resolveAIDictionaryKey(
   }
 
   const lowered = cleaned.toLowerCase();
+  // A final apostrophe can distinguish a dictionary entry (Jesus' or kings').
+  // Keep the usual punctuation fallback for quoted words and absent forms.
+  if (/[a-z]['’][^a-z0-9]*$/i.test(rawWord) && !/^\s*['‘]/.test(rawWord)) {
+    const possessive = getAIDictionaryIndex(aiDictionary).lowerKeys.get(
+      `${lowered}'`,
+    );
+    if (possessive) {
+      return possessive.key;
+    }
+  }
+
   const singular = lowered.endsWith("s") ? lowered.slice(0, -1) : lowered;
   const exactCandidates = new Set([
     cleaned,

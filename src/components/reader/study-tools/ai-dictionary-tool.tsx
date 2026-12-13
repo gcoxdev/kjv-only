@@ -134,9 +134,6 @@ export function AIDictionaryTool({
                             label: alias,
                             target: resolveEntryTarget(alias),
                           })) ?? [];
-                        const clickableAliases = aliasTargets.filter(
-                          ({ target }) => Boolean(target) && target !== key,
-                        );
                         const plainAliases = aliasTargets.filter(
                           ({ target }) => !target || target === key,
                         );
@@ -152,19 +149,22 @@ export function AIDictionaryTool({
                             label: related,
                             target: resolveEntryTarget(related),
                           }));
-                        const relatedTargets = [
+                        const clickableRelated = [
                           ...explicitRelatedTargets,
                           ...derivedRelatedTargets,
                         ].filter(
-                          (item, index, items) =>
+                          ({ target }, index, items) =>
+                            Boolean(target) &&
+                            target !== key &&
                             items.findIndex(
-                              (candidate) =>
-                                candidate.label === item.label &&
-                                candidate.target === item.target,
+                              (candidate) => candidate.target === target,
                             ) === index,
                         );
-                        const clickableRelated = relatedTargets.filter(
-                          ({ target }) => Boolean(target) && target !== key,
+                        const clickableAliases = aliasTargets.filter(
+                          ({ target }) =>
+                            Boolean(target) &&
+                            target !== key &&
+                            !clickableRelated.some((item) => item.target === target),
                         );
 
                         return (

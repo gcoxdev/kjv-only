@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Scan the app, so dictionary headwords like "shrink" don't generate utilities. */
+@import "tailwindcss" source(".");
+@source "../index.html";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";

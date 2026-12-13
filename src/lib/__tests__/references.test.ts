@@ -154,6 +154,20 @@ describe("concordance helpers", () => {
     expect(resolveAIDictionaryKey(aiDictionary, "baptisms")).toBe("baptisms");
   });
 
+  it("preserves an available possessive entry without treating quotes as possessives", () => {
+    const dictionary: AIDictionaryPayload = {
+      jesus: { definitions: ["A name."] },
+      "Jesus'": { definitions: ["Possessive form of 'jesus'. See 'jesus'."] },
+      kings: { definitions: ["Rulers."] },
+    };
+
+    expect(resolveAIDictionaryKey(dictionary, "Jesus'")).toBe("Jesus'");
+    expect(resolveAIDictionaryKey(dictionary, "JESUS’,")).toBe("Jesus'");
+    expect(resolveAIDictionaryKey(dictionary, "‘Jesus’")).toBe("jesus");
+    expect(resolveAIDictionaryKey(dictionary, "'Jesus'")).toBe("jesus");
+    expect(resolveAIDictionaryKey(dictionary, "kings’")).toBe("kings");
+  });
+
   it("prefers divine-name alias matches before lowercase common nouns", () => {
     const aiDictionary: AIDictionaryPayload = {
       god: {
