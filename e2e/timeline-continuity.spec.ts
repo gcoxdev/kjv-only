@@ -196,7 +196,8 @@ test("timeline credits are grouped by website while intentional study citations 
   await dialog.getByRole("button", { name: "Close timeline", exact: true }).click();
   const sidebar = page.getByRole("region", { name: "Study sidebar", exact: true });
   await sidebar.getByRole("button", { name: "Bible Word-Book", exact: true }).click();
-  await expect(sidebar.getByRole("link", { name: "Open scanned book", exact: true })).toHaveAttribute("href", "https://archive.org/details/biblewordbookglo00wrig/mode/2up");
+  await expect(sidebar.getByRole("link", { name: "1884 second edition", exact: true })).toHaveAttribute("href", "https://archive.org/details/biblewordbookglo00wrigiala/mode/2up");
+  await expect(sidebar.getByRole("link", { name: "1866 first edition", exact: true })).toHaveAttribute("href", "https://archive.org/details/biblewordbookag01wriggoog/mode/2up");
   await page.goto("/#tab=0&tabs=h&layout=Reader:MAT.1");
   await page.getByRole("region", { name: "Matthew 1 panel", exact: true }).locator('[data-verse-number="1"]').last().getByRole("button", { name: "Details for Jesus", exact: true }).first().click();
   await page.getByRole("button", { name: "View Tree", exact: true }).first().click();

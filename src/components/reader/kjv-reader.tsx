@@ -16,7 +16,6 @@ import {
 
 import {
   loadAIDictionary,
-  loadBibleWordBook,
   loadHitchcocks,
   loadMapGeoJson,
   loadOldEnglish,
@@ -46,8 +45,6 @@ import { useLayoutHashSync } from "@/hooks/use-layout-hash-sync";
 import type {
   AIDictionaryEntry,
   AIDictionaryPayload,
-  BibleWordBookEntry,
-  BibleWordBookPayload,
   GenealogyPerson,
   HitchcocksPayload,
   LeafNode,
@@ -78,6 +75,7 @@ import { useReferencePreview } from "@/hooks/use-reference-preview";
 import { useTabActions } from "@/hooks/use-tab-actions";
 import { useMapDialogState } from "@/hooks/use-map-dialog-state";
 import { useReaderDerivedState } from "@/hooks/use-reader-derived-state";
+import { useBibleWordBookSearch } from "@/hooks/use-bible-word-book-search";
 import { useDictionarySearchTool } from "@/hooks/use-dictionary-search-tool";
 import { useStrongsSearchTool } from "@/hooks/use-strongs-search-tool";
 import { useGenealogySearchTool } from "@/hooks/use-genealogy-search-tool";
@@ -595,10 +593,6 @@ export function KJVReader() {
     (key: string, definitions: string[]) => ({ key, definitions }),
     [],
   );
-  const mapBibleWordBookResult = useCallback(
-    (key: string, entry: BibleWordBookEntry) => ({ key, entry }),
-    [],
-  );
   const mapPhraseResult = useCallback(
     (key: string, entry: PhraseEntry) => ({ key, entry }),
     [],
@@ -811,34 +805,10 @@ export function KJVReader() {
     setSearchTerm: setBibleWordBookSearchTerm,
     setSelectedResult: setSelectedBibleWordBookEntry,
     ensureLoaded: ensureBibleWordBookLoaded,
-    applySearch: applyBibleWordBookSearchRaw,
     resetTransientState: resetBibleWordBookTransientState,
-  } = useDictionarySearchTool<
-    BibleWordBookPayload,
-    BibleWordBookEntry,
-    { key: string; entry: BibleWordBookEntry }
-  >({
-    load: loadBibleWordBook,
-    errorMessage: "Failed to load Bible Word-Book data",
-    mapResult: mapBibleWordBookResult,
-    getSearchStrings: (key, entry) => [
-      key,
-      ...(entry.aliases ?? []),
-      entry.partOfSpeech ?? "",
-      entry.partOfSpeechLabel ?? "",
-      entry.meaning,
-      entry.body,
-      ...(entry.sourceReferences ?? []),
-    ],
-  });
-
-  const applyBibleWordBookSearch = useCallback(
-    (rawValue?: string) => {
-      setBibleWordBookWordAccordionValue([]);
-      applyBibleWordBookSearchRaw(rawValue);
-    },
-    [applyBibleWordBookSearchRaw],
-  );
+    openEntry: openBibleWordBookEntry,
+    onSearch: applyBibleWordBookSearch,
+  } = useBibleWordBookSearch(setBibleWordBookWordAccordionValue);
 
   const {
     payload: phrases,
@@ -1947,6 +1917,10 @@ export function KJVReader() {
       wordAccordionValue: bibleWordBookWordAccordionValue,
       onWordAccordionValueChange: setBibleWordBookWordAccordionValue,
       onSearch: applyBibleWordBookSearch,
+      onOpenEntry: openBibleWordBookEntry,
+      renderPreview: referencePreviewContent,
+      onOpenReference: openConcordanceReference,
+      onCloseSidebar: closeRightSidebarForMobile,
     },
     mapsProps: {
       selectionNotice: personPlaceNotice,

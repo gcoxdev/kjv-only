@@ -4,7 +4,7 @@ type UseDictionarySearchToolArgs<TPayload extends Record<string, TValue>, TValue
   load: () => Promise<TPayload>;
   errorMessage: string;
   mapResult: (key: string, value: TValue) => TResult;
-  getSearchStrings?: (key: string, value: TValue) => string[];
+  getSearchStrings?: (key: string, value: TValue, term: string) => string[];
 };
 
 export function deriveDictionarySearchResults<
@@ -67,7 +67,7 @@ export function useDictionarySearchTool<
           keyLower: key.toLowerCase(),
           searchStrings: (
             getSearchStrings
-              ? getSearchStrings(key, payload[key] as TValue)
+              ? getSearchStrings(key, payload[key] as TValue, searchTerm)
               : [key]
           ).map((value) => value.toLowerCase()),
           value: payload[key] as TValue,

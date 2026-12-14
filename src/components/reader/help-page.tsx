@@ -422,7 +422,7 @@ const HELP_SECTIONS: HelpSection[] = [
       {
         label: "How to use Webster's and Bible Word-Book",
         body:
-          "Use these when a word needs historical or older-English clarification. They are especially useful for KJV wording that is less common in modern speech.",
+          "Use these tools to look up older English meanings. Bible Word-Book uses the revised 1884 edition and marks entries supplied from 1866. Select a KJV reference to read the passage or open the scans to compare editions and check the OCR transcription.",
         keywords: ["websters", "bible word-book", "archaic words"],
       },
       {

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import type { StaticPageId } from "@/types/reader";
+import { bibleWordBookScanUrl } from "@/lib/bible-word-book-sources";
 import { TIMELINE_WEBSITE_CREDITS } from "@/data/timeline-source-credits";
 
 export type StaticPageDefinition = {
@@ -242,10 +243,16 @@ export const STATIC_PAGES: StaticPageDefinition[] = [
             "Supplemental KJV word and phrase definitions.",
         },
         {
-          label: "The Bible Word-Book",
-          href: "https://archive.org/details/biblewordbookglo00wrigiala",
+          label: "The Bible Word-Book (1884)",
+          href: bibleWordBookScanUrl(1884),
           description:
-            "William Aldis Wright's public-domain Bible Word-Book.",
+            "William Aldis Wright’s revised and enlarged second edition, the primary text for this tool.",
+        },
+        {
+          label: "The Bible Word-Book (1866)",
+          href: bibleWordBookScanUrl(1866),
+          description:
+            "The first edition by Jonathan Eastwood and William Aldis Wright supplies additional entries and comparison scans.",
         },
         {
           label: "3Bible.com Audio Bible",

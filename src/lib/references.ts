@@ -209,8 +209,9 @@ function getBibleWordBookAliasIndex(bibleWordBook: BibleWordBookPayload) {
   Object.entries(bibleWordBook).forEach(([key, entry], order) => {
     const orderedKey = { key, order };
     for (const alias of entry.aliases ?? []) {
-      setFirstOrderedKey(index, alias, orderedKey);
-      setFirstOrderedKey(index, alias.toLowerCase(), orderedKey);
+      const normalized = normalizeConcordanceWord(alias);
+      setFirstOrderedKey(index, normalized, orderedKey);
+      setFirstOrderedKey(index, normalized.toLowerCase(), orderedKey);
     }
   });
   bibleWordBookAliasCache.set(bibleWordBook, index);
@@ -532,7 +533,7 @@ export function resolveBibleWordBookKey(
 
   return (
     firstKeyIndex(bibleWordBook, lowerKeyCache, (key) =>
-      key.toLowerCase(),
+      normalizeConcordanceWord(key).toLowerCase(),
     ).get(cleaned.toLowerCase()) ?? null
   );
 }

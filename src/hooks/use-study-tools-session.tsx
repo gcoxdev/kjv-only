@@ -14,6 +14,7 @@ import type { TimelineReaderContext } from "@/hooks/use-timeline-reader-context"
 import { GenealogyPersonDetails } from "@/components/reader/genealogy-person-details";
 import type { ReaderStudyToolsContentProps } from "@/components/reader/reader-study-tools-content";
 import { useConcordanceCrossRefsTool } from "@/hooks/use-concordance-crossrefs-tool";
+import { useBibleWordBookSearch } from "@/hooks/use-bible-word-book-search";
 import { useDictionarySearchTool } from "@/hooks/use-dictionary-search-tool";
 import { useGenealogySearchTool } from "@/hooks/use-genealogy-search-tool";
 import { useMapsSearchTool } from "@/hooks/use-maps-search-tool";
@@ -23,7 +24,6 @@ import { useWordStudyCoordinator } from "@/hooks/use-word-study-coordinator";
 import type { AncientMapEntry } from "@/lib/maps";
 import {
   loadAIDictionary,
-  loadBibleWordBook,
   loadHitchcocks,
   loadOldEnglish,
   loadPhrases,
@@ -36,8 +36,6 @@ import type { NotesContext } from "@/types/notes";
 import type {
   AIDictionaryEntry,
   AIDictionaryPayload,
-  BibleWordBookEntry,
-  BibleWordBookPayload,
   GenealogyPerson,
   HitchcocksPayload,
   OldEnglishPayload,
@@ -65,10 +63,6 @@ const mapOldEnglishResult = (key: string, definitions: string[]) => ({
   key,
   definitions,
 });
-const mapBibleWordBookResult = (key: string, entry: BibleWordBookEntry) => ({
-  key,
-  entry,
-});
 const mapPhraseResult = (key: string, entry: PhraseEntry) => ({ key, entry });
 const mapUnitsResult = (key: string, entry: UnitsEntry) => ({ key, entry });
 
@@ -80,19 +74,6 @@ const aiDictionarySearchStrings = (
   ...(entry.aliases ?? []),
   ...entry.definitions,
   entry.note ?? "",
-];
-
-const bibleWordBookSearchStrings = (
-  key: string,
-  entry: BibleWordBookEntry,
-) => [
-  key,
-  ...(entry.aliases ?? []),
-  entry.partOfSpeech ?? "",
-  entry.partOfSpeechLabel ?? "",
-  entry.meaning,
-  entry.body,
-  ...(entry.sourceReferences ?? []),
 ];
 
 const phraseSearchStrings = (key: string, entry: PhraseEntry) => [
@@ -270,17 +251,9 @@ export function useStudyToolsSession({
     setSearchTerm: setBibleWordBookSearchTerm,
     setSelectedResult: setSelectedBibleWordBookEntry,
     ensureLoaded: ensureBibleWordBookLoaded,
-    applySearch: applyBibleWordBookSearchRaw,
-  } = useDictionarySearchTool<
-    BibleWordBookPayload,
-    BibleWordBookEntry,
-    { key: string; entry: BibleWordBookEntry }
-  >({
-    load: loadBibleWordBook,
-    errorMessage: "Failed to load Bible Word-Book data",
-    mapResult: mapBibleWordBookResult,
-    getSearchStrings: bibleWordBookSearchStrings,
-  });
+    openEntry: openBibleWordBookEntry,
+    onSearch: applyBibleWordBookSearch,
+  } = useBibleWordBookSearch(setBibleWordBookWordAccordionValue);
 
   const {
     payload: phrases,
@@ -400,13 +373,6 @@ export function useStudyToolsSession({
       applyAIDictionarySearchRaw(rawValue);
     },
     [applyAIDictionarySearchRaw],
-  );
-  const applyBibleWordBookSearch = useCallback(
-    (rawValue?: string) => {
-      setBibleWordBookWordAccordionValue([]);
-      applyBibleWordBookSearchRaw(rawValue);
-    },
-    [applyBibleWordBookSearchRaw],
   );
   const applyStrongsSearch = useCallback(
     (rawValue?: string) => {
@@ -812,6 +778,10 @@ export function useStudyToolsSession({
       wordAccordionValue: bibleWordBookWordAccordionValue,
       onWordAccordionValueChange: setBibleWordBookWordAccordionValue,
       onSearch: applyBibleWordBookSearch,
+      onOpenEntry: openBibleWordBookEntry,
+      renderPreview,
+      onOpenReference,
+      onCloseSidebar,
     },
     mapsProps: {
       selectionNotice: personPlaceNotice,

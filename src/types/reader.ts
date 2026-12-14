@@ -12,14 +12,24 @@ export type ConcordancePayload = {
 export type CrossRefsPayload = Record<string, string[]>;
 export type HitchcocksPayload = Record<string, string>;
 export type OldEnglishPayload = Record<string, string[]>;
-export type BibleWordBookEntry = {
+// Printed definitions are numbered from one, in page order.
+export type BibleWordBookLink = string | { key: string; definition: number };
+export type BibleWordBookDefinition = {
   partOfSpeech?: string | null;
   partOfSpeechLabel?: string | null;
   meaning: string;
   body: string;
-  aliases?: string[];
+  relatedEntries?: BibleWordBookLink[];
+  citationNote?: string;
+  /** Page in the 1884 edition. Omitted for material found only in 1866. */
+  sourcePage?: number;
+  /** Pages in the 1866 glossary and its addenda, in printed order. */
+  firstEditionPages?: number[];
   sourceReferences?: string[];
 };
+export type BibleWordBookEntry = {
+  aliases?: string[];
+} & (BibleWordBookDefinition | { definitions: BibleWordBookDefinition[] });
 export type BibleWordBookPayload = Record<string, BibleWordBookEntry>;
 export type PhraseEntry = {
   meaning: string;
