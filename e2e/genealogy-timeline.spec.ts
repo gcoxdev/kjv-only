@@ -44,7 +44,7 @@ test("family related events distinguish opt-in contextual mentions", async ({ pa
   await expect(dialog.getByRole("article").getByLabel("Person connections")).toContainText("Contextual mention: Solomon");
 });
 
-test("alternate Zerubbabel profile retains related temple events after reload", async ({ page }) => {
+test("legacy Zerubbabel link retains related temple events after reload", async ({ page }) => {
   const request = { kind: "genealogy", personId: "zerubbabel_1119", viewState: { view: "timeline", scope: "family", content: "events", query: "temple" } };
   await page.goto(`/#tab=0&tabs=h&layout=Genealogy:tool.${encodeURIComponent(encodeURIComponent(JSON.stringify(request)))}`);
   const panel = page.getByRole("region", { name: "Genealogy panel", exact: true });
@@ -70,7 +70,7 @@ for (const width of [375, 1200]) {
     const labels = chart.locator(".vis-labelset .vis-label");
     await expect(labels).toHaveCount(65);
     await expect(entries.getByRole("button")).toHaveCount(65);
-    await expect(labels).toContainText(["Judah", "Pharez", "Hezron", "ram", "Amminadab", "Nahshon", "Salmon", "Boaz", "Obed", "Jesse", "David"]);
+    await expect(labels).toContainText(["Judah", "Pharez", "Hezron", "Ram", "Amminadab", "Nahshon", "Salmon", "Boaz", "Obed", "Jesse", "David"]);
     const boazEntry = entries.getByRole("button", { name: /^Boaz ·/ });
     const summary = await boazEntry.innerText();
     await dialog.getByRole("textbox", { name: "Filter timeline" }).fill("Boaz");

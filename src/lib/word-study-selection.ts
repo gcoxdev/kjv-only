@@ -1,3 +1,4 @@
+import { genealogyIdAtOccurrence } from "@/lib/genealogy-occurrences";
 import { resolvePersonPlaceContext, type PersonPlaceContext } from "@/lib/person-place-context";
 import { genealogyNamesAtToken } from "@/lib/genealogy-names";
 import type { Book, VerseToken } from "@/types/bible";
@@ -316,6 +317,12 @@ export function findGenealogyMatches(
           ),
       });
     }
+  }
+
+  if (referenceKey && rankedMatches.length > 1) {
+    const id = genealogyIdAtOccurrence(referenceKey, targetWord, selection?.verseTokens, selection?.tokenIndex);
+    const reviewed = id && rankedMatches.find(match => match.person.id === id);
+    if (reviewed) return [reviewed.person];
   }
 
   rankedMatches.sort(

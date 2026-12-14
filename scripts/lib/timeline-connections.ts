@@ -52,7 +52,7 @@ export function buildPassageConnections(records: TimelineRecord[], books: Book[]
   // AND the same Strong's identity, with a single matching person.
   const peopleByIdentity = new Map<string, Set<GenealogyPayload[number]>>();
   for (const person of people) for (const entry of person.verses?.byName ?? []) {
-    if (!/^[A-Z]/.test(entry.name) || /^(God|Holy Ghost|Holy Spirit|Sargon)$/i.test(entry.name) ||
+    if (!/^[A-Z]/.test(entry.name) || /^(God|Holy Ghost|Holy Spirit)$/i.test(entry.name) ||
       /^(the |son |daughter |father |mother |wife |husband |brother |sister |servant )/i.test(person.names[0])) continue;
     const name = normalizeConcordanceWord(entry.name).toLowerCase();
     for (const ref of entry.verses) {
@@ -79,9 +79,6 @@ export function buildPassageConnections(records: TimelineRecord[], books: Book[]
     const unresolved: string[] = [];
     tokens.forEach((token, tokenIndex) => {
       const context = resolvePersonPlaceContext(token.text, reference, resolveTokenStrongsCodes(token), tokens, tokenIndex);
-      if (/^sargon$/i.test(token.text)) {
-        unresolved.push(`${reference} ${tokenIndex}: Sargon (local profile conflates Sargon with Sennacherib)`); return;
-      }
       let persons = findGenealogyMatches(people, token.text, reference, context, { verseTokens: tokens, tokenIndex })
         .filter(person => !person.names.every(name => /^(God|Holy Ghost|Holy Spirit)$/i.test(name)));
       if (!persons.length && /^[A-Z]/.test(token.text) && !context.ambiguous && context.sense !== 'place' && context.sense !== 'people') {

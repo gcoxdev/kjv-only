@@ -14,7 +14,7 @@
     "build:data": "python3 scripts/import_osis_to_sqlite.py --input data-sources/kjv.osis.xml --db .generated/kjv.sqlite --json public/data/kjv.json && npm run build:data-manifest",
     "build:data-manifest": "node scripts/build-kjv-runtime-manifest.mjs",
     "build:concordance": "node scripts/build-concordance-variants.mjs && node --experimental-strip-types scripts/build-study-enrichment.ts --concordance",
-    "build:genealogy": "node scripts/build-genealogy-compact.mjs && node --experimental-strip-types scripts/build-study-enrichment.ts --genealogy",
+    "build:genealogy": "node --experimental-strip-types scripts/build-genealogy-compact.mjs && node --experimental-strip-types scripts/build-study-enrichment.ts --genealogy",
     "build:study-enrichment": "node --experimental-strip-types scripts/build-study-enrichment.ts",
     "build:map-photos": "node scripts/fetch-map-photos.mjs",
     "build:maps": "node --experimental-strip-types scripts/build-map-json.mjs",

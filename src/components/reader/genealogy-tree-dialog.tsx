@@ -1,3 +1,4 @@
+import { GenealogyFamilySource } from "./genealogy-family-source";
 import { useTimelineViewState, type TimelineViewProps } from "@/hooks/use-timeline-view-state";
 import { useTimelineModel } from "@/hooks/use-timeline-model";
 import { lazy, Suspense, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -196,6 +197,7 @@ function GenealogyNode({
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 pt-0 text-xs text-muted-foreground">
+        {emphasized && person ? <GenealogyFamilySource personId={person.id} /> : null}
         {dates ? <p className="leading-relaxed" data-slot="life-dates">{timelineDateSummary(dates)}</p> : null}
         {aliases.length > 0 ? (
           <div className="flex flex-wrap gap-2">

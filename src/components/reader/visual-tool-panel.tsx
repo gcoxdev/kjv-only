@@ -1,3 +1,4 @@
+import { canonicalGenealogyId } from "@/lib/genealogy-identities";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { loadAncientMap, loadGenealogy, loadMapGeoJson } from "@/lib/reader-data";
@@ -43,7 +44,7 @@ function GenealogyPanel({ request, tools, onChange }: Props & { request: Extract
   const { data, error, retry } = useToolData(loadGenealogy);
   const genealogyById = useMemo(() => new Map(data?.map(person => [person.id, person])), [data]);
   if (!data) return <LoadingState error={error} retry={retry} />;
-  const person = genealogyById.get(request.personId);
+  const person = genealogyById.get(canonicalGenealogyId(request.personId));
   if (!person) return <p role="status" className="p-3">This person is no longer available. Open another person from the genealogy tool.</p>;
   return <Genealogy embedded open initialViewState={request.viewState} onViewStateChange={viewState => onChange({ ...request, viewState })} person={person} genealogyById={genealogyById} onOpenChange={noop}
     onSelectPerson={(personId, viewState) => onChange({ ...request, personId, ...(viewState ? { viewState } : {}) })}

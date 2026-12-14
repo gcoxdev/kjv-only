@@ -6,6 +6,7 @@ import { buildLeafHistoryEntry, reconcileLeafHistoryState } from "@/hooks/use-le
 
 describe("remembered timeline views", () => {
   it("migrates reign selections and defaults new people/context options conservatively", () => {
+    expect(parseTimelineViewState({ selectedId: "undated-jerubbesheth_712" }, "genealogy").selectedId).toBe("undated-gideon_554");
     expect(parseTimelineViewState({ selectedId: "royal-solomon" }, "historical")).toMatchObject({ selectedId: "solomon_677", showPeople: false, includeContext: false });
     expect(parseTimelineViewState({ showPeople: "true", includeContext: 1 }, "historical")).toMatchObject({ showPeople: false, includeContext: false });
     expect(parseTimelineViewState({ showPeople: true, includeContext: true }, "genealogy")).toMatchObject({ showPeople: true, includeContext: true });

@@ -1,3 +1,4 @@
+import { canonicalGenealogyId } from "@/lib/genealogy-identities";
 import { useVisualToolTarget } from "@/hooks/use-visual-tool-target";
 import {
   useCallback,
@@ -828,7 +829,7 @@ export function useStudyToolsSession({
     genealogyTree: {
       open: genealogyTreePersonId !== null,
       person: genealogyTreePersonId
-        ? (genealogyById.get(genealogyTreePersonId) ?? null)
+        ? (genealogyById.get(canonicalGenealogyId(genealogyTreePersonId)) ?? null)
         : null,
       genealogyById,
       onOpenChange: (open: boolean) => {

@@ -1,4 +1,4 @@
-import { genealogyFamilyKey } from "@/lib/genealogy-result-context";
+import { canonicalGenealogyId } from "@/lib/genealogy-identities";
 import { useCallback, useMemo, useState } from "react";
 
 import { loadGenealogy } from "@/lib/reader-data";
@@ -57,63 +57,18 @@ export function useGenealogySearchTool() {
       .sort((a, b) => a.firstName.localeCompare(b.firstName));
   }, [genealogy, genealogySearchTerm]);
 
-  const personSemanticKey = useCallback((person: GenealogyPerson) => {
-    const byNameKey = (person.verses?.byName ?? [])
-      .map(
-        (entry) =>
-          `${entry.name}:${entry.numOccurrences ?? 0}:${entry.numVerses ?? entry.verses.length}:${entry.verses.join("|")}`,
-      )
-      .sort()
-      .join("||");
-    return [
-      person.names.join("|"),
-      genealogyFamilyKey(person),
-      person.verses?.first ?? "",
-      person.verses?.totalOccurrences ?? 0,
-      person.verses?.totalVerses ?? 0,
-      byNameKey,
-    ].join("::");
-  }, []);
-
-  const dedupeEquivalentPeople = useCallback(
-    (people: GenealogyPerson[]) => {
-      const seen = new Set<string>();
-      return people.filter((person) => {
-        const key = personSemanticKey(person);
-        if (seen.has(key)) {
-          return false;
-        }
-        seen.add(key);
-        return true;
-      });
-    },
-    [personSemanticKey],
-  );
-
   const genealogySearchResults = useMemo(() => {
     const term = genealogySearchTerm.trim().toLowerCase();
     if (term) {
-      return dedupeEquivalentPeople(
-        indexedGenealogy
-          .filter((item) => item.namesLower.some((name) => name.includes(term)))
-          .map((item) => item.person),
-      );
+      // Separate people can share every name, verse and recorded family name.
+      return indexedGenealogy
+        .filter((item) => item.namesLower.some((name) => name.includes(term)))
+        .map((item) => item.person);
     }
-    if (selectedGenealogyIds.length === 0) {
-      return [] as GenealogyPerson[];
-    }
-    return dedupeEquivalentPeople(
-      selectedGenealogyIds
-        .map((id) => genealogyById.get(id))
-        .filter((person): person is GenealogyPerson => Boolean(person)),
-    );
-  }, [
-    dedupeEquivalentPeople,
-    genealogyById,
-    genealogySearchTerm,
-    indexedGenealogy,
-    selectedGenealogyIds,
-  ]);
+    return [...new Set(selectedGenealogyIds.map(canonicalGenealogyId))]
+      .map(id => genealogyById.get(id))
+      .filter((person): person is GenealogyPerson => Boolean(person));
+  }, [genealogyById, genealogySearchTerm, indexedGenealogy, selectedGenealogyIds]);
 
   const applyGenealogySearch = useCallback(
     (rawValue?: string) => {

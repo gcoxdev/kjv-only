@@ -61,6 +61,7 @@ it("covers every base entry and protects known ambiguous names and generic words
   const eden = timelineRelatedTools(records.find(r => r.id === "ot-eden")!);
   expect(eden.some(link => link.request.kind === "maps" && link.request.geojsonFile === "af3daeb.geojson")).toBe(true);
   expect(eden.some(link => link.request.kind === "genealogy" && link.label === "Eden")).toBe(false);
+  expect(TIMELINE_PASSAGE_CONNECTIONS["passage-isa-20"]).toContainEqual(["genealogy", "sargon_isa_20_1", "Sargon", "ISA.20.1"]);
   expect(TIMELINE_PASSAGE_CONNECTIONS["passage-isa-20"]?.filter(link => link[3] === "ISA.20.1").some(link => link[1] === "sennacherib_951")).toBe(false);
 });
 

@@ -1,3 +1,5 @@
+import { canonicalGenealogyId } from "./genealogy-identities.ts";
+
 /** Saved selections and chapter/anchor IDs from before catalog consolidation. */
 export const TIMELINE_ID_ALIASES: Readonly<Record<string, string>> = {
   "royal-saul": "saul_618",
@@ -8,18 +10,10 @@ export const TIMELINE_ID_ALIASES: Readonly<Record<string, string>> = {
 };
 
 export function canonicalTimelineId(id: string) {
-  return TIMELINE_ID_ALIASES[id] ?? id;
+  if (id.startsWith("undated-")) {
+    return "undated-" + canonicalGenealogyId(id.slice("undated-".length));
+  }
+  return TIMELINE_ID_ALIASES[id] ?? canonicalGenealogyId(id);
 }
 
-/** Reviewed alternate profiles already sharing chronology evidence, not namesakes. */
-const TIMELINE_PERSON_ALIASES: ReadonlyMap<string, string> = new Map([
-  ["jesus_christ_2684", "jesus_christ_2683"],
-  ["mary_2829", "mary_2828"],
-  ["joseph_2828", "joseph_2827"],
-  ["zerubbabel_1119", "zerubbabel_1118"],
-]);
-
-// Normalize connection matching only; preserve each profile's family-tree branch.
-export function canonicalTimelinePersonId(id: string) {
-  return TIMELINE_PERSON_ALIASES.get(id) ?? id;
-}
+export { canonicalGenealogyId as canonicalTimelinePersonId };

@@ -54,10 +54,8 @@ export function timelineEntryCategory(record: TimelineRecord): Exclude<TimelineC
 }
 
 /** Follow the selected saved branch; do not infer parents from matching names. */
-export function jesusLineage(people: ReadonlyMap<string, GenealogyPerson>, branch: JesusLineageBranch, preferredId?: string) {
-  const jesusIds = ["jesus_christ_2683", "jesus_christ_2684"];
-  const root = preferredId && jesusIds.includes(preferredId) ? people.get(preferredId) :
-    jesusIds.map(id => people.get(id)).find(Boolean);
+export function jesusLineage(people: ReadonlyMap<string, GenealogyPerson>, branch: JesusLineageBranch) {
+  const root = people.get("jesus_christ_2683");
   const members: GenealogyPerson[] = [];
   const seen = new Set<string>();
   let current = root;

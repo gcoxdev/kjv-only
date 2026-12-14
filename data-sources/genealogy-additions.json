@@ -205,5 +205,48 @@
       "totalVerses": 1,
       "first": "LUK.2.2"
     }
+  },
+  {
+    "id": "deuel_num_1_14",
+    "names": ["Deuel", "Reuel"],
+    "gender": "M",
+    "verses": {
+      "byName": [
+        {
+          "name": "Deuel",
+          "verses": ["NUM.1.14", "NUM.7.42", "NUM.7.47", "NUM.10.20"],
+          "numOccurrences": 4,
+          "numVerses": 4
+        },
+        {
+          "name": "Reuel",
+          "verses": ["NUM.2.14"],
+          "numOccurrences": 1,
+          "numVerses": 1
+        }
+      ],
+      "totalOccurrences": 5,
+      "totalVerses": 5,
+      "first": "NUM.1.14"
+    },
+    "children": [
+      { "id": "eliasaph_420", "name": "Eliasaph", "verse": "NUM.1.14" }
+    ]
+  },
+  {
+    "id": "sargon_isa_20_1",
+    "names": ["Sargon"],
+    "gender": "M",
+    "verses": {
+      "byName": [
+        { "name": "Sargon", "verses": ["ISA.20.1"], "numOccurrences": 1, "numVerses": 1 }
+      ],
+      "totalOccurrences": 1,
+      "totalVerses": 1,
+      "first": "ISA.20.1"
+    },
+    "children": [
+      { "id": "sennacherib_951", "name": "Sennacherib" }
+    ]
   }
 ]

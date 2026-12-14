@@ -2,7 +2,9 @@ import { PERSON_REFERENCE_REVIEWS } from "../src/lib/person-place-corrections.ts
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { decodeGenealogyPayload, enrichGenealogyPayload, GENEALOGY_ENRICHMENT_VERSION } from "../src/lib/genealogy.ts";
-import { encodeGenealogyPayload } from "../src/lib/genealogy-compact.ts";
+import { canonicalGenealogyId, COPIED_GENEALOGY_IDS, GENEALOGY_ID_ALIASES } from "../src/lib/genealogy-identities.ts";
+import { validateFamilyTree } from "./lib/genealogy-review.mjs";
+import { chapterVerseKey, normalizeConcordanceWord } from "../src/lib/references.ts";
 import { genealogyPersonContext } from "../src/lib/genealogy-result-context.ts";
 import { findGenealogyMatches } from "../src/lib/word-study-selection.ts";
 import type { GenealogyCompactPayload, GenealogyPayload, GenealogyPerson } from "../src/types/reader.ts";
@@ -12,8 +14,11 @@ const source: GenealogyPayload = [
   ...JSON.parse(readFileSync("data-sources/genealogy.json", "utf8")),
   ...JSON.parse(readFileSync("data-sources/genealogy-additions.json", "utf8")),
 ];
+const reviewed: Record<string, Record<string, { verses: string[]; numOccurrences: number }>> =
+  JSON.parse(readFileSync("data-sources/genealogy-name-reviews.json", "utf8"));
 const compact: GenealogyCompactPayload = JSON.parse(readFileSync("public/references/genealogy.compact.min.json", "utf8"));
 const shipped = decodeGenealogyPayload(compact);
+const byId = new Map(shipped.map(person => [person.id, person]));
 const references = (person: GenealogyPerson) => [...new Set((person.verses?.byName ?? []).flatMap(entry => entry.verses))];
 
 describe("genealogy identity boundaries", () => {
@@ -31,20 +36,153 @@ describe("genealogy identity boundaries", () => {
       expect(matches.map(person => person.id)).toEqual([id]);
       expect(matches[0].father).toEqual({ id: "kore_1619", name: "Kore" });
     }
-    // Apply the existing decoder's legacy ID repairs to the baseline too.
-    const baseline = decodeGenealogyPayload(encodeGenealogyPayload(source));
-    const sourceById = new Map(baseline.map(person => [person.id, person]));
+  });
+
+  it("preserves source family links across copies except for explicitly reviewed changes", () => {
+    const sourceIds = new Set(source.map(person => person.id));
+    const edges = (people: GenealogyPayload) => {
+      const result = new Set<string>();
+      for (const p of people) {
+        for (const type of ["father", "mother", "spouses", "siblings", "children"] as const) {
+          const value = p[type];
+          for (const r of Array.isArray(value) ? value : [value]) {
+            // For the eleven broken source IDs the other copy supplies the real target.
+            if (!r?.id || !sourceIds.has(r.id)) continue;
+            const ref = "verse" in r ? r.verse : "";
+            result.add([canonicalGenealogyId(p.id), type, canonicalGenealogyId(r.id), ref].filter(Boolean).join(" "));
+          }
+        }
+      }
+      return result;
+    };
+    const before = edges(source);
+    const after = edges(shipped);
+    expect([...before].filter(edge => !after.has(edge)).sort()).toEqual([
+      "eliasaph_420 father reuel_357",
+      "eliasaph_420 siblings hobab_428 NUM.10.29",
+      "eliasaph_420 siblings zipporah_358 EXO.2.21",
+      "gideon_554 children abimelech_561 2SA.11.21",
+      "hobab_428 siblings eliasaph_420 NUM.1.14",
+      "jehozadak_1318 children jeshuah_1764 1CH.24.11",
+      "jeshuah_1764 father jehozadak_1318",
+      "reuel_357 children eliasaph_420 NUM.1.14",
+      "zipporah_358 siblings eliasaph_420 NUM.1.14",
+    ]);
+    expect([...after].filter(edge => !before.has(edge)).sort()).toEqual([
+      "eliasaph_420 father deuel_num_1_14",
+      "kore_1619 children meshelemiah_1621 1CH.26.1",
+      "kore_1619 children shallum_1615 1CH.9.19",
+      "meshelemiah_1621 father kore_1619",
+      "reumah_145 spouses nahor_104 GEN.22.24",
+      "sennacherib_951 father sargon_isa_20_1",
+      "shallum_1615 father kore_1619",
+    ]);
+  });
+
+  it("redirects historical IDs exactly once without duplicating people", () => {
+    expect(COPIED_GENEALOGY_IDS.size).toBe(72);
+    expect(GENEALOGY_ID_ALIASES.size).toBe(75);
+    for (const [oldId, id] of GENEALOGY_ID_ALIASES) {
+      expect(byId.has(oldId)).toBe(false);
+      expect(byId.has(id)).toBe(true);
+      expect(canonicalGenealogyId(oldId)).toBe(id);
+      expect(canonicalGenealogyId(id)).toBe(id);
+    }
+    expect(canonicalGenealogyId("unknown_123")).toBe("unknown_123");
+    expect(shipped).toHaveLength(3084);
+    expect(shipped.some(p => p.names.includes("Gabriel"))).toBe(true);
+    expect(byId.has("god_1")).toBe(true);
+    expect(() => validateFamilyTree(shipped)).not.toThrow();
+  });
+
+  it("leaves only reviewed namesakes with identical names and nonempty verse sets", () => {
+    const groups = new Map<string, string[]>();
     for (const person of shipped) {
-      const original = sourceById.get(person.id)!;
-      if (!["meshelemiah_1621", "shallum_1615"].includes(person.id)) {
-        expect(person.father?.id ?? "", person.id).toBe(original.father?.id ?? "");
+      const refs = references(person);
+      if (!refs.length) continue;
+      const key = JSON.stringify([person.gender, person.names.toSorted(), refs.sort()]);
+      groups.set(key, [...(groups.get(key) ?? []), person.id]);
+    }
+    // New matches warrant reading the passage. They are never automatic merges.
+    expect([...groups.values()].filter(ids => ids.length > 1)).toEqual([
+      ["azariah_1939", "azariah_1942"], // 2 Chronicles 21:2
+      ["azariah_1945", "azariah_1949"], // 2 Chronicles 23:1
+      ["azariah_1977", "azariah_1980"], // 2 Chronicles 29:12
+      ["elnathan_2174", "elnathan_2176", "elnathan_2181"], // Ezra 8:16
+      ["gazez_1088", "gazez_1089"], // 1 Chronicles 2:46
+      ["joah_1982", "joah_1985"], // 2 Chronicles 29:12
+      ["jozabad_1695", "jozabad_1698"], // 1 Chronicles 12:20
+      ["tahath_1414", "tahath_1416"], // 1 Chronicles 7:20
+    ]);
+  });
+
+  it("rejects reciprocal ancestry cycles, one-way links and repeated relatives", () => {
+    const a = { id: "a", gender: "M", father: { id: "b" }, children: [{ id: "b" }] };
+    const b = { id: "b", gender: "M", father: { id: "a" }, children: [{ id: "a" }] };
+    expect(() => validateFamilyTree([a, b])).toThrow(/cycle/);
+    expect(() => validateFamilyTree([{ id: "a", siblings: [{ id: "b" }] }, { id: "b" }])).toThrow(/siblings/);
+    expect(() => validateFamilyTree([{ id: "a", spouses: [{ id: "b" }, { id: "b" }] }, { id: "b", spouses: [{ id: "a" }] }])).toThrow(/spouses/);
+  });
+
+  it("keeps aliases together and resolves namesakes to the right family at each passage", () => {
+    for (const [id, references] of [
+      ["sargon_isa_20_1", [["Sargon", "ISA.20.1"]]],
+      ["sennacherib_951", [["Sennacherib", "2KI.18.13"]]],
+      ["zarah_294", [["Zarah", "GEN.38.30"], ["Zerah", "GEN.46.12"], ["Zerah", "NUM.26.20"], ["Zara", "MAT.1.3"]]],
+      ["zohar_307", [["Zerah", "NUM.26.13"], ["Zerah", "1CH.4.24"]]],
+      ["herod_2853", [["Herod", "MAT.14.1"]]],
+      ["herod_2970", [["Herod", "ACT.12.1"]]],
+      ["barzillai_731", [["Barzillai", "2SA.17.27"]]],
+      ["gideon_554", [["Gideon", "JDG.6.11"], ["Jerubbaal", "JDG.7.1"], ["Gedeon", "HEB.11.32"], ["Jerubbesheth", "2SA.11.21"]]],
+      ["abimelech_561", [["Abimelech", "JDG.9.53"], ["Abimelech", "2SA.11.21"]]],
+      ["deuel_num_1_14", [["Deuel", "NUM.1.14"], ["Reuel", "NUM.2.14"]]],
+      ["reuel_357", [["Reuel", "EXO.2.18"], ["Jethro", "EXO.18.2"]]],
+      ["jeshua_2036", [["Jeshua", "EZR.3.2"], ["Jeshua", "EZR.10.18"]]],
+      ["jeshuah_1764", [["Jeshua", "1CH.24.11"]]],
+      ["jehozadak_1318", [["Jehozadak", "1CH.6.14"], ["Jozadak", "EZR.10.18"]]],
+      ["hadassah_2645", [["Esther", "EST.2.7"], ["Hadassah", "EST.2.7"], ["Esther", "EST.9.32"]]],
+      ["saul_2959", [["Saul", "ACT.13.9"], ["Paul", "ACT.13.9"], ["Mercurius", "ACT.14.12"]]],
+      ["simon_2960", [["Simon", "ACT.8.13"]]],
+      ["simon_2961", [["Simon", "ACT.9.43"]]],
+      ["john_2972", [["John", "ACT.12.12"], ["Mark", "ACT.12.12"]]],
+      ["judas_iscariot_2847", [["Iscariot", "JHN.13.26"], ["Judas", "LUK.22.48"]]],
+    ] as const) {
+      for (const [alias, ref] of references) {
+        expect(findGenealogyMatches(shipped, alias, ref).map(p => p.id), ref).toEqual([id]);
       }
-      if (person.id !== "kore_1619") {
-        expect(person.children?.map(child => child.id) ?? [], person.id)
-          .toEqual(original.children?.map(child => child.id) ?? []);
+    }
+    expect(byId.get("sennacherib_951")?.names).toEqual(["Sennacherib"]);
+    expect(byId.get("sennacherib_951")?.father?.id).toBe("sargon_isa_20_1");
+    expect(byId.get("sargon_isa_20_1")?.children).toEqual([{ id: "sennacherib_951", name: "Sennacherib" }]);
+    expect(byId.get("john_2972")?.names).toContain("Mark");
+    expect(byId.get("lot_106")?.names[0]).toBe("Lot");
+    expect(byId.get("abimelech_561")?.father?.id).toBe("gideon_554");
+    expect(byId.get("jeshua_2036")?.father?.id).toBe("jehozadak_1318");
+    expect(byId.get("eliasaph_420")?.father?.id).toBe("deuel_num_1_14");
+    expect(byId.get("zipporah_358")?.father?.id).toBe("reuel_357");
+    expect(findGenealogyMatches(shipped, "Iscariot", "JHN.14.22")).toEqual([]);
+  });
+
+  it("checks every reference against the KJV and the reviewed name occurrences against their tokens", () => {
+    const { books } = JSON.parse(readFileSync("public/data/kjv.json", "utf8")) as { books: Book[] };
+    const verses = new Map<string, string[]>();
+    books.forEach((book, b) => book.chapters.forEach((chapter, c) => chapter.verses.forEach(v => {
+      verses.set(chapterVerseKey(b, c, v.verse), v.tokens.map(t => normalizeConcordanceWord(t.text).replace(/'s$/i, "")));
+    })));
+    expect(compact.v.filter(ref => !verses.has(ref))).toEqual([]);
+    for (const [id, names] of Object.entries(reviewed)) for (const [name, entry] of Object.entries(names)) {
+      const actual = byId.get(id)?.verses?.byName?.find(e => e.name === name);
+      expect(actual?.verses ?? [], id).toEqual(entry.verses);
+      let count = 0;
+      for (const ref of entry.verses) {
+        const matches = verses.get(ref)!.filter(t => t === name).length;
+        expect(matches, id + " " + ref).toBeGreaterThan(0);
+        // Only one occurrence belongs to this profile in these namesake passages.
+        const distinctPeople = (ref === "ACT.10.32" && name === "Simon") ||
+          (["EZR.2.61", "NEH.7.63"].includes(ref) && name === "Barzillai");
+        count += distinctPeople ? 1 : matches;
       }
-      expect(person.siblings?.map(sibling => sibling.id) ?? [], person.id)
-        .toEqual(original.siblings?.map(sibling => sibling.id) ?? []);
+      expect(actual?.numOccurrences ?? 0, id + " " + name).toBe(count);
     }
   });
 
@@ -97,10 +235,13 @@ describe("genealogy identity boundaries", () => {
 
   it("ships the current enrichment without inventing person references anywhere in the dataset", () => {
     expect(compact.x).toBe(GENEALOGY_ENRICHMENT_VERSION);
-    expect(shipped.map(person => person.id).sort()).toEqual(source.map(person => person.id).sort());
+    expect(shipped.map(p => p.id).sort()).toEqual([...new Set(source.map(p => canonicalGenealogyId(p.id)))].sort());
     const original = new Map(source.map(person => {
       const review = PERSON_REFERENCE_REVIEWS[person.id];
-      const refs = (person.verses?.byName ?? []).flatMap(entry => entry.verses.filter(ref =>
+      const changes = reviewed[person.id] ?? {};
+      const entries = [...(person.verses?.byName ?? []).filter(e => !(e.name in changes)),
+        ...Object.entries(changes).map(([name, entry]) => ({ name, verses: entry.verses }))];
+      const refs = entries.flatMap(entry => entry.verses.filter(ref =>
         entry.name !== review?.name || (review.personalReferences
           ? review.personalReferences.includes(ref) : !review.excludedReferences?.includes(ref))));
       return [person.id, new Set(refs)];

@@ -1,3 +1,4 @@
+import { GENEALOGY_OCCURRENCES } from "../src/lib/genealogy-occurrences";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { decodeGenealogyPayload } from "../src/lib/genealogy";
@@ -15,10 +16,24 @@ const verses = books.flatMap((book, bi) => book.chapters.flatMap((chapter, ci) =
   ...verse, bi, ci, ref: chapterVerseKey(bi, ci, verse.verse),
 }))));
 const normalized = (word: string) => normalizeConcordanceWord(word).toLowerCase();
-const jesusIds = ["jesus_christ_2683", "jesus_christ_2684"];
+const jesusIds = ["jesus_christ_2683"];
 const falseClaims = new Set(["MAT.24.5", "MAT.24.23", "MRK.13.6", "MRK.13.21", "LUK.21.8"]);
 
 describe("genealogy word-click coverage", () => {
+  it("selects the reviewed person at each repeated name without narrowing verse-only results", () => {
+    for (const { reference, name, ids } of GENEALOGY_OCCURRENCES) {
+      const verse = verses.find(v => v.ref === reference)!;
+      const indices = verse.tokens.flatMap((t, i) => normalized(t.text) === normalized(name) ? [i] : []);
+      const selected = indices.map(tokenIndex =>
+        findGenealogyMatches(people, name, reference, undefined, { verseTokens: verse.tokens, tokenIndex }).map(p => p.id));
+      expect(selected, reference + " " + name).toEqual(ids.map(id => [id]));
+      const all = findGenealogyMatches(people, name, reference).map(p => p.id);
+      expect(all).toEqual(expect.arrayContaining(ids));
+      const incomplete = findGenealogyMatches(people, name, reference, undefined, { verseTokens: [{ text: name }], tokenIndex: 0 });
+      expect(incomplete.map(p => p.id)).toEqual(all);
+    }
+  });
+
   it("resolves every Jesus and Christ occurrence to its reviewed identity", () => {
     const failures: unknown[] = [];
     let checked = 0;
@@ -74,6 +89,6 @@ describe("genealogy word-click coverage", () => {
     expect(findGenealogyMatches(people, "Eden", "GEN.2.8")).toEqual([]);
     const mary = verses.find(v => v.ref === "MAT.27.56")!;
     const tokenIndex = mary.tokens.findIndex(t => t.text === "Mary");
-    expect(findGenealogyMatches(people, "Mary", mary.ref, undefined, { verseTokens: mary.tokens, tokenIndex }).map(p => p.id).sort()).toEqual(["mary_magdalene_2862", "mary_magdalene_2863"]);
+    expect(findGenealogyMatches(people, "Mary", mary.ref, undefined, { verseTokens: mary.tokens, tokenIndex }).map(p => p.id).sort()).toEqual(["mary_magdalene_2862"]);
   });
 });

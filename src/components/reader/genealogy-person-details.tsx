@@ -1,3 +1,4 @@
+import { GenealogyFamilySource } from "./genealogy-family-source";
 import { PERSON_REFERENCE_REVIEWS } from "@/lib/person-place-corrections";
 import { Fragment, type ReactNode } from "react";
 import { NetworkIcon } from "lucide-react";
@@ -119,6 +120,7 @@ export function GenealogyPersonDetails({
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Lineage
         </p>
+        <GenealogyFamilySource personId={person.id} />
         {!fatherName && !motherName && spouses.length === 0 && siblings.length === 0 && children.length === 0 ? (
           <p className="text-muted-foreground">Family not recorded.</p>
         ) : null}

@@ -1,4 +1,7 @@
+import { GENEALOGY_OCCURRENCES } from "./genealogy-occurrences.ts";
 import type { GenealogyPerson, GenealogyRelation } from "@/types/reader";
+
+const listedNamesakes = GENEALOGY_OCCURRENCES.filter(row => row.labelPosition).map(row => row.ids);
 
 function relationNames(relations: GenealogyRelation[] = []) {
   return relations.map(relation => relation.name).filter(Boolean).slice(0, 2).join(", ");
@@ -21,16 +24,7 @@ export function genealogyPersonContext(person: GenealogyPerson) {
   if (firstReference) {
     parts.push(`Name reference: ${firstReference.replace(/^([^.]+)\.(\d+)\.(\d+)$/, "$1 $2:$3")}`);
   }
+  const group = listedNamesakes.find(ids => ids.includes(person.id));
+  if (group) parts.push(`Listed ${group.indexOf(person.id) + 1} of ${group.length} in this verse`);
   return parts.join(" · ");
-}
-
-// Preserve different recorded families when deduplicating name/reference matches.
-// Some source copies use shifted IDs for the same named family, so compare names.
-export function genealogyFamilyKey(person: GenealogyPerson) {
-  const relationKey = (relations: GenealogyRelation[] = []) =>
-    relations.map(({ name }) => name).sort();
-  return JSON.stringify([
-    person.gender, person.father?.name, person.mother?.name,
-    relationKey(person.spouses), relationKey(person.siblings), relationKey(person.children),
-  ]);
 }

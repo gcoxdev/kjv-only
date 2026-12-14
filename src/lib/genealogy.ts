@@ -10,7 +10,7 @@ import type {
   GenealogyVerseByName,
 } from "../types/reader.ts";
 
-export const GENEALOGY_ENRICHMENT_VERSION = "20260908-genealogy-compound-names-1";
+export const GENEALOGY_ENRICHMENT_VERSION = "20261213-genealogy-identities-2";
 
 function expandDelta(values: number[]) {
   let runningTotal = 0;
@@ -36,34 +36,12 @@ function decodeReferences(
     .filter((value): value is string => Boolean(value));
 }
 
-function resolveReferencedPersonId(
-  peopleById: Map<string, GenealogyPerson>,
-  rawId: string | undefined,
-) {
-  if (!rawId) {
-    return undefined;
-  }
-  if (peopleById.has(rawId)) {
-    return rawId;
-  }
-
-  const match = rawId.match(/^(.*)_(\d+)$/);
-  if (!match) {
-    return rawId;
-  }
-
-  const [, baseId, numericSuffix] = match;
-  const fallbackId = `${baseId}_${Number.parseInt(numericSuffix, 10) + 1}`;
-  return peopleById.has(fallbackId) ? fallbackId : rawId;
-}
-
 function decodeRelation(
   compact: GenealogyCompactPayload,
   peopleById: Map<string, GenealogyPerson>,
   relationValue: [string, number?],
 ): GenealogyRelation {
-  const [rawId, verseIndex] = relationValue;
-  const id = resolveReferencedPersonId(peopleById, rawId) ?? rawId;
+  const [id, verseIndex] = relationValue;
   return {
     id,
     name: compact.n?.[id] ?? peopleById.get(id)?.names[0] ?? id,
@@ -75,9 +53,8 @@ function decodeRelation(
 function decodeParent(
   compact: GenealogyCompactPayload,
   peopleById: Map<string, GenealogyPerson>,
-  parentId: string | undefined,
+  id: string | undefined,
 ): GenealogyParentRef | undefined {
-  const id = resolveReferencedPersonId(peopleById, parentId);
   if (!id) {
     return undefined;
   }
@@ -250,6 +227,8 @@ function canonicalizeGenealogyPersonNames(
     const tokenData = tokenVariantIndex.get(collapsed);
     const canonicalName = tokenData
       ? [...tokenData.displayForms.entries()]
+          // A common word can outnumber a personal name (Mark, Lot, Ram).
+          .filter(([form]) => !/^[A-Z]/.test(alias) || /^[A-Z]/.test(form))
           .sort(
             (left, right) =>
               Number(right[0].includes("-")) - Number(left[0].includes("-")) ||

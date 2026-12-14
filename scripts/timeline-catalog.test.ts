@@ -5,7 +5,7 @@ import { buildContextTimeline, CHAPTER_TIMELINE_MAP, CONTEXT_TIMELINE_SOURCES, s
 import { buildTimelineCatalog, matchingTimelinePeople, relatedTimelineEntries, selectCatalogHistory } from "../src/data/timeline-catalog";
 import { timelineRelatedTools } from "../src/data/timeline-related-tools";
 import { buildLineageTimeline, indexTimelinePersonDates, jesusLineage, timelineDateSummary, timelineEntryCategory, timelinePlotBounds } from "../src/lib/bible-timeline";
-import { TIMELINE_ID_ALIASES, canonicalTimelineId } from "../src/lib/timeline-identities";
+import { TIMELINE_ID_ALIASES, canonicalTimelineId, canonicalTimelinePersonId } from "../src/lib/timeline-identities";
 import { decodeGenealogyPayload } from "../src/lib/genealogy";
 
 const people = new Map(decodeGenealogyPayload(JSON.parse(readFileSync("public/references/genealogy.compact.min.json", "utf8"))).map(person => [person.id, person]));
@@ -37,6 +37,7 @@ for (const model of ["egypt430", "promise430"] as const) describe(`shared chrono
     }
     for (const row of catalog.records) {
       for (const source of row.sources) expect(CONTEXT_TIMELINE_SOURCES[source], `${row.id}: ${source}`).toBeDefined();
+      for (const id of row.personIds ?? []) expect(people.has(id), id).toBe(true);
       for (const link of row.personAssociations ?? []) {
         expect(people.has(link.personId), `${row.id}: ${link.personId}`).toBe(true);
         expect(link.reference, row.id).toBeTruthy();
@@ -72,7 +73,9 @@ for (const model of ["egypt430", "promise430"] as const) describe(`shared chrono
     for (const sources of [[reign, david], [david, reign]]) expect(buildLineageTimeline([people.get("david_593")!], sources)[0]).toBe(david);
   });
   it("adds reviewed family events and keeps supporting mentions opt-in, including Jesus aliases", () => {
-    const related = (id: string, context = false) => relatedTimelineEntries(catalog, [people.get(id)!], false, context);
+    const related = (id: string, context = false) => relatedTimelineEntries(catalog, [people.get(canonicalTimelinePersonId(id))!], false, context);
+    expect(ids(related("sargon_isa_20_1"))).toContain("sargon-reign");
+    expect(ids(related("sennacherib_951"))).not.toContain("sargon-reign");
     expect(ids(related("noah_25"))).toContain("flood");
     expect(ids(related("solomon_677"))).toEqual(expect.arrayContaining(["solomon_677", "temple", "temple-complete"]));
     expect(ids(related("solomon_677"))).not.toContain("context-sng");
@@ -103,15 +106,17 @@ for (const model of ["egypt430", "promise430"] as const) describe(`shared chrono
     expect(buildBibleTimeline(model)).toEqual(core);
     expect(buildContextTimeline(model)).toEqual(history);
   });
-  it("shares event connections across all reviewed alternate profiles without merging their pedigrees", () => {
+  it("resolves historical profile IDs to the retained person and timeline events", () => {
     const originalPeople = structuredClone(people);
     for (const [primary, alternate] of [["jesus_christ_2683", "jesus_christ_2684"], ["mary_2828", "mary_2829"], ["joseph_2827", "joseph_2828"], ["zerubbabel_1118", "zerubbabel_1119"]]) {
+      expect(people.has(alternate)).toBe(false);
+      expect(canonicalTimelinePersonId(alternate)).toBe(primary);
       for (const includeContext of [false, true]) {
-        const related = (id: string) => relatedTimelineEntries(catalog, [people.get(id)!], false, includeContext);
+        const related = (id: string) => relatedTimelineEntries(catalog, [people.get(canonicalTimelinePersonId(id))!], false, includeContext);
         expect(ids(related(alternate)), `${alternate}, context=${includeContext}`).toEqual(ids(related(primary)));
       }
     }
-    const zerubbabel = relatedTimelineEntries(catalog, [people.get("zerubbabel_1119")!]);
+    const zerubbabel = relatedTimelineEntries(catalog, [people.get(canonicalTimelinePersonId("zerubbabel_1119"))!]);
     expect(ids(zerubbabel)).toEqual(expect.arrayContaining(["temple-foundation", "temple-work-resumed"]));
     for (const id of ["mary_2829", "joseph_2828"]) {
       const birth = catalog.byId.get("jesus-birth")!;

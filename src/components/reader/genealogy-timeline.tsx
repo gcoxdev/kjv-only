@@ -47,7 +47,7 @@ export default function GenealogyTimeline({ onNavigateAway, viewState, onViewSta
   const setDisplay = (display: string) => patchView({ display: display === "list" ? "list" : "chart" });
   const setQuery = (query: string) => patchView({ query });
   const [methodOpen, setMethodOpen] = useState(false);
-  const lineage = useMemo(() => jesusLineage(genealogyById, branch, person?.id), [genealogyById, branch, person?.id]);
+  const lineage = useMemo(() => jesusLineage(genealogyById, branch), [genealogyById, branch]);
   const family = useMemo(() => {
     const result = new Map<string, { person: GenealogyPerson; relation: string }>();
     if (!person) return result;

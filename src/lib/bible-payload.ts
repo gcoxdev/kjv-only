@@ -1,6 +1,6 @@
 import type { Book } from "@/types/bible"
 import type { ReaderPayload } from "@/types/reader"
-import { decodeCompactBooks, isCompactBiblePayload } from "@/lib/compact-bible"
+import { decodeCompactBooks, isCompactBiblePayload } from "./compact-bible.ts"
 
 export function parseBooks(input: unknown): Book[] | null {
   if (isCompactBiblePayload(input)) return decodeCompactBooks(input)

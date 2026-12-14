@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { TOPIC_ALIAS_GROUPS, topicsForAlias } from "../src/lib/topic-aliases.ts";
-import { genealogyFamilyKey, genealogyPersonContext } from "../src/lib/genealogy-result-context.ts";
+import { genealogyPersonContext } from "../src/lib/genealogy-result-context.ts";
 import { decodeGenealogyPayload } from "../src/lib/genealogy.ts";
 import { findMapsInArea, mapBoundsOverlap } from "../src/lib/map-area.ts";
 
@@ -34,11 +34,14 @@ describe("genealogy result context", () => {
     expect(contexts.some(context => context.includes("Father: Jacob") && context.includes("Mother: Rachel"))).toBe(true);
     expect(new Set(contexts).size).toBeGreaterThan(1);
   });
-  it("preserves people with the same names and references but different families", () => {
-    const person = { id: "one", names: ["Joseph"], father: { id: "jacob", name: "Jacob" } };
-    expect(genealogyFamilyKey(person)).not.toBe(genealogyFamilyKey({ ...person, father: { id: "heli", name: "Heli" } }));
-    expect(genealogyFamilyKey({ ...person, id: "duplicate" })).toBe(genealogyFamilyKey(person));
-    expect(genealogyFamilyKey({ ...person, father: { id: "jacob-copy", name: "Jacob" } })).toBe(genealogyFamilyKey(person));
+  it("distinguishes namesakes listed together even when their family details match", async () => {
+    const compact = JSON.parse(await readFile("public/references/genealogy.compact.min.json", "utf8"));
+    const people = decodeGenealogyPayload(compact);
+    for (const [name, ref, count] of [["Elnathan", "EZR.8.16", 3], ["Azariah", "2CH.21.2", 2], ["Jozabad", "1CH.12.20", 2]]) {
+      const matches = people.filter(p => p.names.includes(name) && p.verses?.first === ref);
+      expect(matches).toHaveLength(count);
+      expect(new Set(matches.map(genealogyPersonContext)).size).toBe(count);
+    }
   });
   it("falls back to spouse, children or missing-details text", () => {
     const person = { id: "one", names: ["Person"] };

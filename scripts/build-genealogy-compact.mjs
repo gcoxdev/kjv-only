@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { reviewGenealogy } from "./lib/genealogy-review.mjs";
 import path from "node:path";
 
 function resolveInputPath(...candidates) {
@@ -15,6 +16,7 @@ const inputPath = resolveInputPath(
 );
 const additionsPath = resolveInputPath("data-sources/genealogy-additions.json");
 const familyLinksPath = resolveInputPath("data-sources/genealogy-family-links.json");
+const reviewsPath = resolveInputPath("data-sources/genealogy-name-reviews.json");
 const outputPath = path.resolve("public/references/genealogy.compact.min.json");
 const reportPath = path.resolve(".generated/genealogy.build-report.json");
 const BOOK_ORDER = [
@@ -168,9 +170,9 @@ function compareReferences(left, right) {
 // their own rebuild input and provenance in docs/genealogy-additions.md.
 const original = readJson(inputPath);
 const additions = readJson(additionsPath);
-const input = [...original, ...additions];
+const source = [...original, ...additions];
 const personIds = new Set();
-for (const person of input) {
+for (const person of source) {
   if (personIds.has(person.id)) {
     throw new Error(`Duplicate genealogy person ID: ${person.id}`);
   }
@@ -179,7 +181,7 @@ for (const person of input) {
 
 // Reviewed father/son links; preserve the source snapshot and reject conflicts.
 const familyLinks = readJson(familyLinksPath);
-const peopleById = new Map(input.map(person => [person.id, person]));
+const peopleById = new Map(source.map(person => [person.id, person]));
 for (const { childId, fatherId, verse } of familyLinks) {
   const child = peopleById.get(childId);
   const father = peopleById.get(fatherId);
@@ -195,6 +197,8 @@ for (const { childId, fatherId, verse } of familyLinks) {
     father.children.push({ id: childId, name: child.names[0], verse });
   }
 }
+
+const input = reviewGenealogy(source, readJson(reviewsPath), compareReferences);
 
 const nameIndexes = new Map();
 const names = [];
@@ -296,13 +300,15 @@ const compact = {
 writeJson(outputPath, compact);
 
 const outputSize = fs.statSync(outputPath).size;
-const inputSize = fs.statSync(inputPath).size + fs.statSync(additionsPath).size + fs.statSync(familyLinksPath).size;
+const inputSize = fs.statSync(inputPath).size + fs.statSync(additionsPath).size + fs.statSync(familyLinksPath).size + fs.statSync(reviewsPath).size;
 
 fs.mkdirSync(path.dirname(reportPath), { recursive: true });
 writeJson(reportPath, {
   inputPath: path.relative(process.cwd(), inputPath),
   additionsPath: path.relative(process.cwd(), additionsPath),
   familyLinksPath: path.relative(process.cwd(), familyLinksPath),
+  reviewsPath: path.relative(process.cwd(), reviewsPath),
+  redirectedPersonCount: source.length - input.length,
   outputPath: path.relative(process.cwd(), outputPath),
   inputSize,
   outputSize,

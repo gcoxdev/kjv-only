@@ -39,10 +39,8 @@ export function GenealogyTool({
   renderPersonDetails,
 }: GenealogyToolProps) {
   const referenceCountForPerson = (person: GenealogyPerson) =>
-    (person.verses?.byName ?? []).reduce(
-      (count, entry) => count + (entry.numVerses ?? entry.verses.length),
-      0,
-    );
+    person.verses?.totalVerses ??
+    new Set(person.verses?.byName?.flatMap(entry => entry.verses)).size;
 
   return (
     <AccordionItem value="genealogy">

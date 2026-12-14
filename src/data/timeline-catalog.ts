@@ -8,7 +8,7 @@ import type { GenealogyPerson } from "../types/reader";
 // Reviewed direct links identify actors/speakers, not people inside a parable.
 // Every other navigation link remains contextual unless explicitly reviewed here.
 const PARTICIPANT_ENTRIES = new Set(`flood abram-canaan joseph-sold joseph-appointed egypt-entry exodus jordan caleb-hebron temple temple-complete jerusalem-597 return-decree temple-foundation temple-work-resumed jesus-birth jesus-age-twelve gospel-presentation jesus-baptism resurrection paul-conversion paul-antioch paul-pisidia paul-philippi paul-athens paul-corinth paul-gallio paul-voyage paul-rome gospel-storm gospel-lost-found gospel-offences gospel-matthew-lost-sheep gospel-brother-trespass gospel-vineyard-labourers gospel-watchfulness gospel-rich-fool gospel-ready-servants gospel-division-discernment gospel-luke-mustard-leaven gospel-lowest-room gospel-great-supper gospel-cost-discipleship gospel-lost-coin gospel-lost-son gospel-forgiveness-faith gospel-persistent-widow gospel-pharisee-publican gospel-supper-greatness ot-eden jer-restoration`.split(" "));
-const SUBJECT_ENTRIES = new Set(`nebuchadnezzar-reign cyrus-reign darius-reign augustus-reign tiberius-reign shalmaneser-reign sennacherib-reign tiglath-reign artaxerxes-reign claudius-reign agrippa-i-reign pilate-prefecture esarhaddon-reign`.split(" "));
+const SUBJECT_ENTRIES = new Set(`nebuchadnezzar-reign cyrus-reign darius-reign augustus-reign tiberius-reign shalmaneser-reign sargon-reign sennacherib-reign tiglath-reign artaxerxes-reign claudius-reign agrippa-i-reign pilate-prefecture esarhaddon-reign`.split(" "));
 
 export type TimelineCatalog = {
   records: ContextTimelineRecord[];

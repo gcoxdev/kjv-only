@@ -1,3 +1,4 @@
+import { canonicalGenealogyId } from "@/lib/genealogy-identities";
 import type { QuizReadingRequest } from "@/lib/quiz/types";
 import type { AncientMapEntry } from "@/lib/maps";
 import { VisualToolTargetContext, VisualToolNavigateContext } from "@/hooks/use-visual-tool-target";
@@ -1728,7 +1729,7 @@ export function KJVReader() {
   );
 
   const genealogyTreePerson = genealogyTreePersonId
-    ? (genealogyById.get(genealogyTreePersonId) ?? null)
+    ? (genealogyById.get(canonicalGenealogyId(genealogyTreePersonId)) ?? null)
     : null;
 
   async function toggleFullscreenLeaf(leafId: string) {

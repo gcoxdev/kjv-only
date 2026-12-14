@@ -68,26 +68,24 @@ describe("KJV timeline evidence", () => {
 
   it("keeps the two saved Jesus lineages separate and includes their undated ancestors", () => {
     const people = new Map(decodeGenealogyPayload(JSON.parse(readFileSync("public/references/genealogy.compact.min.json", "utf8"))).map(person => [person.id, person]));
-    for (const root of ["jesus_christ_2683", "jesus_christ_2684"]) {
-      const joseph = jesusLineage(people, "joseph", root);
-      const mary = jesusLineage(people, "mary", root);
-      expect(joseph.complete).toBe(true);
-      expect(mary.complete).toBe(true);
-      expect(joseph.members[0].id).toBe(root);
-      expect(mary.members[0].id).toBe(root);
-      expect(joseph.members[1].id).toBe(people.get(root)!.father!.id);
-      expect(mary.members[1].id).toBe(people.get(root)!.mother!.id);
-      expect(joseph.members.some(p => p.id === "solomon_677")).toBe(true);
-      expect(joseph.members.some(p => p.id === "nathan_676")).toBe(false);
-      expect(mary.members.some(p => p.id === "nathan_676")).toBe(true);
-      expect(mary.members.some(p => p.id === "solomon_677")).toBe(false);
-      for (const branch of [joseph, mary]) {
-        expect(branch.members.at(-1)!.id).toBe("adam_2");
-        expect(branch.members.some(p => p.id === "god_1")).toBe(false);
-        expect(new Set(branch.members.map(p => p.id)).size).toBe(branch.members.length);
-      }
-    }
     const root = people.get("jesus_christ_2683")!;
+    const joseph = jesusLineage(people, "joseph");
+    const mary = jesusLineage(people, "mary");
+    expect(joseph.complete).toBe(true);
+    expect(mary.complete).toBe(true);
+    expect(joseph.members[0].id).toBe(root.id);
+    expect(mary.members[0].id).toBe(root.id);
+    expect(joseph.members[1].id).toBe(root.father!.id);
+    expect(mary.members[1].id).toBe(root.mother!.id);
+    expect(joseph.members.some(p => p.id === "solomon_677")).toBe(true);
+    expect(joseph.members.some(p => p.id === "nathan_676")).toBe(false);
+    expect(mary.members.some(p => p.id === "nathan_676")).toBe(true);
+    expect(mary.members.some(p => p.id === "solomon_677")).toBe(false);
+    for (const branch of [joseph, mary]) {
+      expect(branch.members.at(-1)!.id).toBe("adam_2");
+      expect(branch.members.some(p => p.id === "god_1")).toBe(false);
+      expect(new Set(branch.members.map(p => p.id)).size).toBe(branch.members.length);
+    }
     const parent = people.get(root.father!.id)!;
     const cyclic = new Map([[root.id, root], [parent.id, { ...parent, father: { id: root.id, name: "Jesus" } }]]);
     expect(jesusLineage(cyclic, "joseph").members).toHaveLength(2);
@@ -106,9 +104,8 @@ describe("KJV timeline evidence", () => {
     expect(timelineDateSummary(dates.get("miriam_390")!)).toBe("Birth: Unknown · Death: c. 1406 BC");
     expect(timelineDateSummary(dates.get("caleb_435")!)).toBe("Birth: c. 1485 BC · Death: Unknown");
     expect(timelineDateSummary(dates.get("enoch_22")!)).toContain("Taken by God:");
-    for (const id of ["jesus_christ_2683", "jesus_christ_2684"]) {
-      expect(timelineDateSummary(dates.get(id)!)).toBe("Birth: c. 5 BC · Resurrection: c. AD 30");
-    }
+    expect(timelineDateSummary(dates.get("jesus_christ_2683")!)).toBe("Birth: c. 5 BC · Resurrection: c. AD 30");
+    expect(dates.has("jesus_christ_2684")).toBe(false);
     const alternate = indexTimelinePersonDates(buildBibleTimeline("promise430"));
     expect(alternate.get("seth_17")!.start! - dates.get("seth_17")!.start!).toBe(215);
   });

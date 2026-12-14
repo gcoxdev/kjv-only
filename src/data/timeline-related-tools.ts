@@ -85,7 +85,7 @@ export const TIMELINE_RELATED_TOOLS: Record<string, TimelineRelatedTool[]> = {
   "ezekiel-land-warning": [{ ...person("ezekiel_2766", "Ezekiel", "EZK.1.3"), association: "context" }],
   "passage-psa-120": [place("a5f9092.geojson", "Mesech", "PSA.120.5")],
   "passage-psa-128": [jerusalem("PSA.128.5")],
-  "sargon-reign": [place("a30c937.geojson", "Ashdod", "ISA.20.1")],
+  "sargon-reign": [person("sargon_isa_20_1", "Sargon II", "ISA.20.1"), place("a30c937.geojson", "Ashdod", "ISA.20.1")],
   "xerxes-reign": [{ ...person("ahasuerus_2126", "Ahasuerus (proposed identification)", "EST.1.1"), association: "context", evidence: "The existing chronology proposes Xerxes as Esther's Ahasuerus; that identification remains provisional." }, place("a033b84.geojson", "Shushan", "EST.1.2")],
   socrates: [historicalPlace("a1fe6e7.geojson", "Athens", "ACT.17.16", "Socrates' Athenian setting comes from the historical article listed on Credits. Acts identifies the mapped city, not Socrates or his dates.")],
   plato: [historicalPlace("a1fe6e7.geojson", "Athens", "ACT.17.16", "Plato's Academy in Athens is described in the Aristotle article on Credits. Acts identifies the mapped city, not Plato or his dates.")],
