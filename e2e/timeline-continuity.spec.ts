@@ -196,8 +196,13 @@ test("timeline credits are grouped by website while intentional study citations 
   await dialog.getByRole("button", { name: "Close timeline", exact: true }).click();
   const sidebar = page.getByRole("region", { name: "Study sidebar", exact: true });
   await sidebar.getByRole("button", { name: "Bible Word-Book", exact: true }).click();
-  await expect(sidebar.getByRole("link", { name: "1884 second edition", exact: true })).toHaveAttribute("href", "https://archive.org/details/biblewordbookglo00wrigiala/mode/2up");
-  await expect(sidebar.getByRole("link", { name: "1866 first edition", exact: true })).toHaveAttribute("href", "https://archive.org/details/biblewordbookag01wriggoog/mode/2up");
+  const editions = [
+    { year: 1884, edition: "second", href: "https://archive.org/details/biblewordbookglo00wrigiala/mode/2up" },
+    { year: 1866, edition: "first", href: "https://archive.org/details/biblewordbookag01wriggoog/mode/2up" },
+  ];
+  for (const { year, edition, href } of editions) {
+    await expect(sidebar.getByRole("link", { name: `${year} ${edition} edition`, exact: true })).toHaveAttribute("href", href);
+  }
   await page.goto("/#tab=0&tabs=h&layout=Reader:MAT.1");
   await page.getByRole("region", { name: "Matthew 1 panel", exact: true }).locator('[data-verse-number="1"]').last().getByRole("button", { name: "Details for Jesus", exact: true }).first().click();
   await page.getByRole("button", { name: "View Tree", exact: true }).first().click();
@@ -213,8 +218,13 @@ test("timeline credits are grouped by website while intentional study citations 
   await expect(credits.getByRole("link", { name: "Stanford Encyclopedia of Philosophy", exact: true })).toHaveCount(1);
   await expect(credits.getByRole("link", { name: "Encyclopaedia Iranica", exact: true })).toHaveCount(1);
   await expect(credits.getByRole("link", { name: "Livius", exact: true })).toHaveAttribute("href", "https://www.livius.org/");
+  for (const { year, href } of editions) {
+    await expect(credits.getByRole("link", { name: `The Bible Word-Book (${year})`, exact: true })).toHaveAttribute("href", href);
+  }
+  // Only the two distinct Word-Book scans share a website.
   const hosts = await credits.locator('a[href^="http"]').evaluateAll(links => links.map(link => new URL((link as HTMLAnchorElement).href).hostname.replace(/^www\./, "")));
-  expect(new Set(hosts).size).toBe(hosts.length);
+  const repeatedHosts = hosts.filter((host, index) => hosts.indexOf(host) !== index);
+  expect(repeatedHosts).toEqual(["archive.org"]);
   await expect(credits.getByRole("link", { name: "The Translators to the Reader", exact: true })).toHaveCount(0);
   await page.goto("/#tab=0&tabs=h&layout=Why:page.kjv-only");
   await expect(page.getByRole("link", { name: "The Translators to the Reader", exact: true })).toHaveAttribute("href", "https://www.bible-researcher.com/kjvpref.html");
