@@ -90,7 +90,7 @@ export const ReaderStudySidebar = memo(function ReaderStudySidebar({
     search: () => <LazySearchPage {...searchProps} state={searchState ?? createDefaultSearchPageState(searchProps.books)}
       onStateChange={(patch) => setSearchState((current) => ({ ...(current ?? createDefaultSearchPageState(searchProps.books)), ...patch }))}
       onOpenResult={(...args) => { searchProps.onOpenResult(...args); onNavigateAway(); }} />,
-    quiz: () => <LazyQuiz initialBook={toolsProps.summaryProps.books[toolsProps.summaryProps.context?.bookIndex ?? 0]?.name} initialChapter={(toolsProps.summaryProps.context?.chapterIndex ?? 0) + 1} />,
+    quiz: () => <LazyQuiz sidebar initialBook={toolsProps.summaryProps.books[toolsProps.summaryProps.context?.bookIndex ?? 0]?.name} initialChapter={(toolsProps.summaryProps.context?.chapterIndex ?? 0) + 1} />,
     progress: () => <div className="h-full overflow-y-auto p-2"><LazyProgress {...progressProps} onContinueReading={continueReading}
       onOpenChapterInNewTab={(bookIndex, chapterIndex) => { progressProps.onOpenChapterInNewTab(bookIndex, chapterIndex); onNavigateAway(); }} /></div>,
   };

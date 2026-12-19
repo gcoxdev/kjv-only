@@ -1,3 +1,5 @@
+import { BIBLE_BOOKS } from "@/lib/bible-books";
+import { QuizReferenceContext, useQuizNavigation, type QuizResumeRequest } from "./quiz-navigation";
 import { QuizHelp } from "./quiz-help";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon, ChartNoAxesColumnIcon, ChevronDownIcon, DownloadIcon, GraduationCapIcon, UploadIcon } from "lucide-react";
@@ -25,7 +27,7 @@ import { useReadChapters } from "@/hooks/use-read-chapters";
 import type { QuizAction, QuizAnswer, QuizBackup, QuizBank, QuizFilters, QuizQuestion, QuizReadingFlow, QuizReadingRequest, QuizSession, QuizSnapshot } from "@/lib/quiz/types";
 import { QuizEvidence } from "./quiz-controls";
 import { QuizSetup } from "./quiz-setup";
-import { QuizQuestionView, QuizResults } from "./quiz-session";
+import { QuizQuestionActions, QuizQuestionView, QuizResults } from "./quiz-session";
 import { QuizReview } from "./quiz-review";
 
 // Keep a failed-to-save draft available if Home unmounts this view. Never mix it into earned credit.
@@ -36,14 +38,31 @@ const LazyQuizCelebration = lazy(async () => ({ default: (await import("./quiz-r
 const drafts = new Map<string, QuizAnswer>();
 const QUESTION_PAGE_SIZE = 25;
 function download(value: unknown, name: string) { const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" })); const a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
-export type QuizPageProps = { initialBook?: string; initialChapter?: number; readingRequest?: QuizReadingRequest; readingChapters?: ReadonlySet<string>; onFinishReading?: () => void };
+export type QuizPageProps = {
+  initialBook?: string;
+  initialChapter?: number;
+  readingRequest?: QuizReadingRequest;
+  readingChapters?: ReadonlySet<string>;
+  onFinishReading?: () => void;
+  sidebar?: boolean;
+  resumeRequest?: QuizResumeRequest;
+};
 export function QuizPage(props: QuizPageProps) {
+  const navigation = useQuizNavigation();
+  const returning = props.sidebar && navigation?.passage?.sidebar ? navigation.passage.resume : null;
   const [bank, setBank] = useState<QuizBank | null>(null), [error, setError] = useState<string | null>(null), [retry, setRetry] = useState(0);
   useEffect(() => { let active = true; loadQuizBank().then(value => { if (active) { setBank(value); setError(null); } }).catch(e => { if (active) setError(String(e.message)); }); return () => { active = false; }; }, [retry]);
   if (!bank) return <div className="flex h-full flex-col gap-3 overflow-auto p-3">{error ? <><p role="alert">{error}</p><Button variant="outline" onClick={() => setRetry(n => n + 1)}>Retry loading quiz</Button></> : <><p role="status">Loading quiz…</p><Skeleton className="h-28 w-full" /></>}</div>;
-  return <QuizWorkspace bank={bank} {...props} />;
+  // Desktop sidebars stay mounted while collapsed. Release the editing lease
+  // during a passage visit just as the mobile sheet does on unmount.
+  if (returning && !navigation?.sidebarVisible) return null;
+  return <QuizWorkspace bank={bank} {...props} resumeRequest={returning ?? props.resumeRequest} />;
 }
-function QuizWorkspace({ bank, initialBook = "Genesis", initialChapter = 1, readingRequest, readingChapters, onFinishReading }: QuizPageProps & { bank: QuizBank }) {
+function QuizWorkspace({ bank, initialBook = "Genesis", initialChapter = 1, readingRequest, readingChapters, onFinishReading, sidebar, resumeRequest }: QuizPageProps & { bank: QuizBank }) {
+  const navigation = useQuizNavigation();
+  const restored = useRef(false);
+  const [origin] = useState(resumeRequest);
+  const restoreScroll = useRef(origin?.scrollTop);
   const [owner] = useState(createId), [snapshot, setSnapshot] = useState<QuizSnapshot | null>(null), [error, setError] = useState<string | null>(null), [pending, setPending] = useState(0);
   const [view, setView] = useState<"setup" | "quiz" | "progress" | "questions">("setup"), [sessionId, setSessionId] = useState<string | null>(null), [draftVersion, setDraftVersion] = useState(0);
   const [options, setOptions] = useQuizOptions();
@@ -60,7 +79,7 @@ function QuizWorkspace({ bank, initialBook = "Genesis", initialChapter = 1, read
   const [questionPage, setQuestionPage] = useState(0);
   const [reviewNow, setReviewNow] = useState(Date.now);
   const [confirmAction, setConfirmAction] = useState<{ title: string; description: string; run: () => void } | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null), scroller = useRef<HTMLElement>(null), queue = useRef(Promise.resolve());
+  const inputRef = useRef<HTMLInputElement>(null), scroller = useRef<HTMLDivElement>(null), queue = useRef(Promise.resolve());
   const { readChapters: storedReadChapters } = useReadChapters();
   const readChapters = readingChapters ?? storedReadChapters;
   const [readingCardLimit, setReadingCardLimit] = useState(1);
@@ -113,7 +132,11 @@ function QuizWorkspace({ bank, initialBook = "Genesis", initialChapter = 1, read
   const session = snapshot?.sessions.find(s => s.id === sessionId), entry = session?.entries[session.index], question = entry ? questions.get(entry.id) : undefined;
   useLayoutEffect(() => {
     // Each screen starts at its own heading, even after a long exercise or review.
-    if (scroller.current) scroller.current.scrollTop = 0;
+    if (!scroller.current) return;
+    if (view === "quiz" && sessionId && restoreScroll.current !== undefined) {
+      scroller.current.scrollTop = restoreScroll.current;
+      restoreScroll.current = undefined;
+    } else scroller.current.scrollTop = 0;
   }, [view, sessionId, session?.index, session?.done, entry?.submitted, currentQuestionPage]);
   const draftKey = session && entry ? `${session.id}:${entry.id}` : "";
   // draftVersion deliberately subscribes this view to local input changes between durable writes.
@@ -134,9 +157,36 @@ function QuizWorkspace({ bank, initialBook = "Genesis", initialChapter = 1, read
     const created = createQuizSession(bank, picked, label, selectedMode, owner);
     run(() => addQuizSession(bank, created), () => { setSessionId(created.id); setView("quiz"); });
   };
-  const resume = (s: QuizSession, takeover = false) => {
+  const resume = useCallback(function resume(s: QuizSession, takeover = false) {
     if (s.owner && s.owner !== owner && s.leaseUntil > Date.now() && !takeover) { setConfirmAction({ title: "Continue this quiz here?", description: "This session is open in another panel or browser tab. Taking over will make that view read-only.", run: () => resume(s, true) }); return; }
     run(() => claimQuizSession(bank, s.id, owner, takeover), next => { setReadingFlowId(next.readingFlows?.find(f => !f.closed && f.steps.some(step => step.sessionId === s.id && !step.skipped))?.id ?? null); setSessionId(s.id); setView("quiz"); });
+  }, [bank, owner, run]);
+
+  useEffect(() => {
+    if (!snapshot || !resumeRequest || restored.current) return;
+    restored.current = true;
+    if (sidebar) navigation?.dismiss();
+    const saved = snapshot.sessions.find(item => item.id === resumeRequest.sessionId);
+    if (saved) resume(saved);
+    else setError("This quiz is no longer available on this device.");
+  }, [snapshot, resumeRequest, sidebar, navigation, resume]);
+
+  const leaveForPassage = (questionId: string) => {
+    if (!navigation || !session || (!sidebar && !onFinishReading)) return;
+    const index = session.entries.findIndex(item => item.id === questionId);
+    const flow = snapshot?.readingFlows?.find(item => item.id === readingFlowId);
+    navigation.leaveForPassage({
+      sidebar: !!sidebar,
+      number: index + 1,
+      total: session.entries.length,
+      resume: {
+        sessionId: session.id,
+        bookIndex: flow?.bookIndex ?? Math.max(0, BIBLE_BOOKS.findIndex(book => book.name === initialBook)),
+        chapterIndex: flow?.chapterIndex ?? initialChapter - 1,
+        reviewId: session.done ? questionId : undefined,
+        scrollTop: scroller.current?.scrollTop,
+      },
+    });
   };
   const exportData = async () => {
     try {
@@ -173,8 +223,9 @@ function QuizWorkspace({ bank, initialBook = "Genesis", initialChapter = 1, read
   };
   const readingCards = (snapshot?.readingFlows ?? []).filter(flow => view === "setup" ? !flow.closed && (flow.id === readingFlowId || nextReadingQuizStep(flow, snapshot!.sessions) >= 0) : view === "quiz" && flow.id === readingFlowId && flow.steps.some(step => step.sessionId === sessionId)).sort((a, b) => Number(b.id === readingFlowId) - Number(a.id === readingFlowId) || b.created - a.created);
   const confirmReset = () => setConfirmAction({ title: "Reset quiz progress?", description: "This removes all quiz sessions, points, and mastery on this browser. Reading progress is unaffected. Export a backup first if you want to keep your results.", run: () => { void resetQuizData().then(() => { drafts.clear(); setSessionId(null); setError(null); void refresh(); }).catch(e => setError(e.message)); } });
-  const inQuestion = view === "quiz" && session && !session.done;
-  const readingOffer = !!readingRequest && view === "setup" && readingCards.some(flow => flow.id === readingFlowId);
+  const questionProps = session && question ? { session, question, answer, disabled: locked || pending > 0, mutate } : null;
+  const inQuestion = view === "quiz" && questionProps && !questionProps.session.done;
+  const readingOffer = !!onFinishReading && view === "setup" && readingCards.some(flow => flow.id === readingFlowId);
   // A reading quiz already has its own Resume button in the sequence.
   const readingSessions = new Set(readingCards.flatMap(flow => flow.steps.filter(step => !step.skipped).map(step => step.sessionId)));
   const resumable = pendingSessions.filter(s => !readingSessions.has(s.id)).sort((a, b) => b.updated - a.updated);
@@ -186,7 +237,7 @@ function QuizWorkspace({ bank, initialBook = "Genesis", initialChapter = 1, read
     <Button size="lg" variant="outline" disabled={pending > 0} onClick={() => resume(s)}>Continue</Button>
   </div>;
 
-  return <section ref={scroller} aria-label="Bible quiz" className="@container h-full min-h-0 min-w-0 overflow-y-auto scroll-pt-14 scroll-pb-20 px-3">
+  const content = (
     <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-2 py-2">
       {readingOffer ? null : inQuestion ? (
         <div className="flex flex-wrap items-center justify-between gap-1">
@@ -237,15 +288,14 @@ function QuizWorkspace({ bank, initialBook = "Genesis", initialChapter = 1, read
           pending={pending > 0} filterUpdate={filterUpdate} setLength={setLength} setMode={setMode} start={start} />
         {pendingSessions.length ? <p className="text-xs text-muted-foreground">Finish open quizzes to browse Questions.</p> : null}
       </> : null}
-      {view === "quiz" && snapshot && session && entry && question ? session.done ? <>
+      {view === "quiz" && snapshot && session && entry && questionProps ? <QuizReferenceContext.Provider value={leaveForPassage}>{session.done ? <>
         {rewardPreferences.celebrations && celebration?.reward.sessionId === session.id ? <Suspense fallback={null}><LazyQuizCelebration key={session.id} {...celebration} /></Suspense> : null}
-        <QuizResults session={session} questions={questions} attempts={snapshot.attempts} onRestart={saveAndLeave} />
+        <QuizResults session={session} questions={questions} attempts={snapshot.attempts} onRestart={saveAndLeave} reviewId={origin?.sessionId === session.id ? origin.reviewId : undefined} />
       </> : (
-        <QuizQuestionView session={session} question={question} answer={answer}
+        <QuizQuestionView {...questionProps}
           points={snapshot.attempts.find(a => a.id === `${session.id}:${entry.id}`)?.points ?? 0}
-          pending={pending > 0} locked={locked} changeAnswer={changeAnswer} mutate={mutate}
-          finishQuiz={finishQuiz} takeOver={() => resume(session)} />
-      ) : null}
+          locked={locked} changeAnswer={changeAnswer} takeOver={() => resume(session)} />
+      )}</QuizReferenceContext.Provider> : null}
       {view === "progress" && snapshot ? <Tabs defaultValue="overview" className="min-w-0 gap-3">
         <TabsList aria-label="Quiz progress sections" className="grid w-full min-w-0 grid-cols-2 group-data-horizontal/tabs:h-auto @min-[20rem]:grid-cols-4">
           <TabsTrigger value="overview" className="h-7 min-w-0 after:hidden">Overview</TabsTrigger>
@@ -327,5 +377,14 @@ function QuizWorkspace({ bank, initialBook = "Genesis", initialChapter = 1, read
       </> : null}
       <Dialog open={!!confirmAction} onOpenChange={open => { if (!open) setConfirmAction(null); }}><DialogContent><DialogHeader><DialogTitle>{confirmAction?.title}</DialogTitle><DialogDescription>{confirmAction?.description}</DialogDescription></DialogHeader><DialogFooter><Button size="sm" variant="outline" onClick={() => setConfirmAction(null)}>Cancel</Button><Button size="sm" onClick={() => { const action = confirmAction; setConfirmAction(null); action?.run(); }}>Confirm</Button></DialogFooter></DialogContent></Dialog>
     </div>
-  </section>;
+  );
+
+  return (
+    <section aria-label="Bible quiz" className="flex h-full min-h-0 min-w-0 flex-col">
+      <div ref={scroller} data-quiz-scroll className="@container min-h-0 flex-1 overflow-y-auto overscroll-y-contain scroll-pt-14 px-3">
+        {content}
+      </div>
+      {inQuestion && <QuizQuestionActions {...questionProps} finishQuiz={finishQuiz} />}
+    </section>
+  );
 }

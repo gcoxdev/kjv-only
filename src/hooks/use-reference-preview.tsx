@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef } from "react";
 
 import type { Book } from "@/types/bible";
+import type { ReferenceLinkOpenTarget } from "@/types/reader";
 import { normalizeConcordanceWord, parseBibleReference } from "@/lib/references";
 import { renderHighlightedText } from "@/lib/reader-view";
 import {
@@ -22,6 +23,7 @@ type UseReferencePreviewParams = {
     chapterIndex: number,
     startVerse: number,
     endVerse: number,
+    destination?: ReferenceLinkOpenTarget,
   ) => void;
   contextVerseCount: number;
 };
@@ -68,7 +70,7 @@ export function useReferencePreview({
   }, [books, contextVerseCount]);
 
   const openReference = useCallback(
-    (reference: string) => {
+    (reference: string, destination?: ReferenceLinkOpenTarget) => {
       const parsed = parseBibleReference(reference);
       if (!parsed) {
         return;
@@ -85,6 +87,7 @@ export function useReferencePreview({
         parsed.startChapterIndex,
         parsed.startVerse,
         highlightEnd,
+        destination,
       );
     },
     [books, openChapterReference],

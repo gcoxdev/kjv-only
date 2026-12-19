@@ -58,6 +58,7 @@ export function useReaderPreferences({ tabsOrientation, setTabsOrientation }: Us
       setSearchResultOpenTarget: setter("searchResultOpenTarget"),
       setBookmarkOpenTarget: setter("bookmarkOpenTarget"),
       setReferenceLinkOpenTarget: setter("referenceLinkOpenTarget"),
+      setQuizReferenceOpenTarget: setter("quizReferenceOpenTarget"),
       setGenealogyOpenTarget: setter("genealogyOpenTarget"),
       setMapsOpenTarget: setter("mapsOpenTarget"),
       setTimelineOpenTarget: setter("timelineOpenTarget"),

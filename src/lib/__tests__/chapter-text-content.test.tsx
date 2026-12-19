@@ -20,7 +20,7 @@ const verses = [
 ];
 
 describe("ChapterTextContent", () => {
-  it("does not render content-visibility containment classes on paragraph flow blocks", () => {
+  it("keeps individual verses measurable as scroll targets in paragraph flow", () => {
     const markup = renderToStaticMarkup(
       <ChapterTextContent
         bookName="Genesis"
@@ -43,6 +43,12 @@ describe("ChapterTextContent", () => {
 
     expect(markup).not.toContain("content-visibility:auto");
     expect(markup).not.toContain("contain-intrinsic-size");
+    const chapter = new DOMParser().parseFromString(markup, "text/html");
+    for (const { verse } of verses) {
+      const targets = chapter.querySelectorAll(`[data-verse-number="${verse}"]`);
+      expect(targets).toHaveLength(1);
+      expect(targets[0].tagName).toBe("SPAN");
+    }
   });
 
   it("does not render content-visibility containment classes on verse blocks", () => {

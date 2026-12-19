@@ -105,6 +105,7 @@ import {
 } from "@/components/ui/resizable";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ResumeQuizButton } from "./quiz/quiz-navigation";
 import { ChapterTextContent } from "@/components/reader/chapter-text-content";
 import type { BookmarksToolProps } from "@/components/reader/study-tools/bookmarks-tool";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -1575,13 +1576,14 @@ const ReaderLeafPanel = memo(function ReaderLeafPanel({
                 </div>
               ) : null}
               <div
-                className="@container/toolbar flex items-center justify-between p-2"
+                className="@container/toolbar no-scrollbar flex items-center gap-2 overflow-x-auto overscroll-x-contain p-2"
                 data-tour="panel-bottom-bar"
               >
                 <ReaderControlTooltip label={audioVisible ? "Hide audio" : "Show audio"}>
                   <Button
                     variant="outline"
                     size="sm"
+                    className="mr-auto"
                     aria-label={audioVisible ? "Hide audio" : "Show audio"}
                     onClick={() =>
                       setAudioVisible((current) => {
@@ -1604,7 +1606,8 @@ const ReaderLeafPanel = memo(function ReaderLeafPanel({
                     </span>
                   </Button>
                 </ReaderControlTooltip>
-                <div className="flex items-center gap-2">
+                <ResumeQuizButton chapterKey={chapterReadKey} />
+                <div className="flex shrink-0 items-center gap-2">
                   <ReaderControlTooltip label={isChapterRead ? "Mark chapter unread" : "Mark chapter read"}>
                     <Button
                       variant={isChapterRead ? "default" : "outline"}

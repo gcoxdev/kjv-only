@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CircleCheckIcon, CircleMinusIcon, CircleXIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { gradeQuizEntry, hasQuizAnswer, QUIZ_KINDS, QUIZ_SKILLS, quizAnswerLabel, quizPreviousChoiceEdition } from "@/lib/quiz/engine";
 import type { QuizAction, QuizAnswer, QuizAttempt, QuizEntry, QuizQuestion, QuizSession } from "@/lib/quiz/types";
@@ -48,29 +48,23 @@ type QuestionProps = {
   session: QuizSession;
   question: QuizQuestion;
   answer: QuizAnswer;
-  points: number;
-  pending: boolean;
-  locked: boolean;
-  changeAnswer: (value: QuizAnswer) => void;
+  disabled: boolean;
   mutate: (action: QuizAction) => void;
-  finishQuiz: () => void;
+};
+
+type QuestionViewProps = QuestionProps & {
+  locked: boolean;
+  points: number;
+  changeAnswer: (value: QuizAnswer) => void;
   takeOver: () => void;
 };
 
-export function QuizQuestionView({ session, question, answer, points, pending, locked, changeAnswer, mutate, finishQuiz, takeOver }: QuestionProps) {
+export function QuizQuestionView({ session, question, answer, points, disabled, locked, changeAnswer, mutate, takeOver }: QuestionViewProps) {
   const entry = session.entries[session.index];
-  const last = session.index === session.entries.length - 1;
-  const disabled = locked || pending;
   const prompt = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     prompt.current?.focus({ preventScroll: true });
   }, [entry.id, entry.submitted]);
-
-  const next = () => {
-    const index = last ? session.entries.findIndex(e => !e.submitted) : session.index + 1;
-    if (index < 0) finishQuiz();
-    else mutate({ type: "navigate", index });
-  };
 
   return <>
     <div className="flex flex-col gap-2">
@@ -84,7 +78,7 @@ export function QuizQuestionView({ session, question, answer, points, pending, l
       <p>This session is open in another view. Your answers are protected.</p>
       <Button variant="outline" onClick={takeOver}>Take over</Button>
     </div> : null}
-    <Card className="overflow-visible pt-2">
+    <Card className="overflow-visible pt-2 pb-0">
       <CardHeader className="items-center gap-0 pb-2">
         <CardDescription>{QUIZ_KINDS[question.kind]} · <span>{question.difficulty}</span></CardDescription>
         <QuizHelp title="Question details">
@@ -115,7 +109,22 @@ export function QuizQuestionView({ session, question, answer, points, pending, l
           {entry.help !== "none" ? <QuizHint question={question} entry={entry} /> : null}
         </> : null}
       </CardContent>
-      <CardFooter role="navigation" aria-label="Quiz question actions" className="sticky bottom-0 z-10 flex-wrap gap-2 bg-card px-3 py-2">
+    </Card>
+  </>;
+}
+
+export function QuizQuestionActions({ session, question, answer, disabled, mutate, finishQuiz }: QuestionProps & { finishQuiz: () => void }) {
+  const entry = session.entries[session.index];
+  const last = session.index === session.entries.length - 1;
+  const next = () => {
+    const index = last ? session.entries.findIndex(e => !e.submitted) : session.index + 1;
+    if (index < 0) finishQuiz();
+    else mutate({ type: "navigate", index });
+  };
+
+  return (
+    <nav aria-label="Quiz question actions" className="@container shrink-0 border-t bg-card px-3 py-2">
+      <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2">
         <Button aria-label="Previous" className="min-h-10" variant="outline" disabled={disabled || session.index === 0} onClick={() => mutate({ type: "navigate", index: session.index - 1 })}>
           <ChevronLeftIcon /><span className="hidden @sm:inline">Previous</span>
         </Button>
@@ -127,16 +136,17 @@ export function QuizQuestionView({ session, question, answer, points, pending, l
           <Button className="ml-auto min-h-10" variant="ghost" disabled={disabled} onClick={() => mutate({ type: "submit", qid: entry.id, answer, skip: true })}>Skip</Button>
           <Button className="min-h-10 px-4" disabled={disabled || !hasQuizAnswer(question, answer)} onClick={() => mutate({ type: "submit", qid: entry.id, answer })}>Submit answer</Button>
         </>}
-      </CardFooter>
-    </Card>
-  </>;
+      </div>
+    </nav>
+  );
 }
 
-export function QuizResults({ session, questions, attempts, onRestart }: {
+export function QuizResults({ session, questions, attempts, onRestart, reviewId }: {
   session: QuizSession;
   questions: Map<string, QuizQuestion>;
   attempts: QuizAttempt[];
   onRestart: () => void;
+  reviewId?: string;
 }) {
   const points = new Map(attempts.filter(a => a.session === session.id).map(a => [a.qid, a.points]));
   const results = session.entries.map(entry => {
@@ -160,7 +170,7 @@ export function QuizResults({ session, questions, attempts, onRestart }: {
     <section aria-label="Review answers" className="divide-y text-sm">
       {results.map(({ entry, question, correct }, i) => {
         const Icon = entry.skipped ? CircleMinusIcon : correct ? CircleCheckIcon : CircleXIcon;
-        return <details key={entry.id} className="group/result py-1">
+        return <details key={entry.id} open={entry.id === reviewId} className="group/result py-1">
           <summary className="flex cursor-pointer list-none items-start gap-2 py-2">
             <Icon className={cn("mt-0.5 size-4 shrink-0", correct && "text-success")} />
             <span className="sr-only">{entry.skipped ? "Skipped" : correct ? "Correct" : "Incorrect"}</span>

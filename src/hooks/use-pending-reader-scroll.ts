@@ -17,16 +17,16 @@ import type { PendingReaderScrollTarget, ReaderTab } from "@/types/reader";
 
 const MAX_SCROLL_ATTEMPTS = 60;
 
-function elementOffsetWithin(element: HTMLElement, ancestor: HTMLElement) {
-  let offset = 0;
-  let current: HTMLElement | null = element;
-
-  while (current && current !== ancestor) {
-    offset += current.offsetTop;
-    current = current.offsetParent as HTMLElement | null;
+function quizReturnInset(viewport: HTMLElement, bounds: DOMRect) {
+  const button = viewport.closest(".reader-shell")
+    ?.querySelector("[data-quiz-return]")?.getBoundingClientRect();
+  if (
+    !button || button.right <= bounds.left || button.left >= bounds.right ||
+    button.top >= bounds.bottom || button.bottom <= bounds.top
+  ) {
+    return 0;
   }
-
-  return offset;
+  return bounds.bottom - button.top + 8;
 }
 
 type UsePendingReaderScrollParams = {
@@ -80,35 +80,19 @@ export function usePendingReaderScroll({
         const panelIsVisible = Boolean(panelElement && panelElement.offsetParent);
 
         if (startVerseElement && endVerseElement && viewport && panelIsVisible) {
-          const startTop = elementOffsetWithin(startVerseElement, viewport);
-          const endTop = elementOffsetWithin(endVerseElement, viewport);
-          const blockTop = Math.min(startTop, endTop);
-          const blockBottom = Math.max(
-            startTop + startVerseElement.offsetHeight,
-            endTop + endVerseElement.offsetHeight,
-          );
-          const blockHeight = Math.max(
-            startVerseElement.offsetHeight,
-            blockBottom - blockTop,
-          );
-          const nextTop = calculateReaderScrollTop(
-            blockTop,
-            blockHeight,
-            viewport.clientHeight,
-            viewport.scrollHeight,
-          );
-
-          if (blockHeight >= viewport.clientHeight) {
-            startVerseElement.scrollIntoView({
-              block: "start",
-              inline: "nearest",
-              behavior: "smooth",
-            });
-            return;
-          }
-
+          // The scroll viewport can be skipped by the verse's offsetParent chain.
+          const bounds = viewport.getBoundingClientRect();
+          const start = startVerseElement.getBoundingClientRect();
+          const end = endVerseElement.getBoundingClientRect();
+          const top = Math.min(start.top, end.top);
           viewport.scrollTo({
-            top: nextTop,
+            top: calculateReaderScrollTop(
+              viewport.scrollTop + top - bounds.top - viewport.clientTop,
+              Math.max(start.bottom, end.bottom) - top,
+              viewport.clientHeight,
+              viewport.scrollHeight,
+              quizReturnInset(viewport, bounds),
+            ),
             behavior: "smooth",
           });
           return;

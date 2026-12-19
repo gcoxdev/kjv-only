@@ -204,7 +204,6 @@ export const ChapterTextContent = memo(
           ? paragraphGroups.map((group, groupIndex) => (
               <article
                 key={`${bookName}-${chapterNumber}-paragraph-${groupIndex}`}
-                data-verse-number={group[0]?.verse ?? 1}
                 onClick={(event) => {
                   if (!enableVerseSelection) {
                     return;

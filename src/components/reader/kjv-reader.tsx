@@ -1,5 +1,5 @@
 import { canonicalGenealogyId } from "@/lib/genealogy-identities";
-import type { QuizReadingRequest } from "@/lib/quiz/types";
+import { QuizNavigationProvider, QuizReturnButton, type QuizDialogRequest } from "./quiz/quiz-navigation";
 import type { AncientMapEntry } from "@/lib/maps";
 import { VisualToolTargetContext, VisualToolNavigateContext } from "@/hooks/use-visual-tool-target";
 import { routeVisualTool } from "@/lib/visual-tool-routing";
@@ -126,7 +126,7 @@ import { ReaderStatusScreen } from "@/components/reader/reader-status-screen";
 import { ReaderWorkspacePanels } from "@/components/reader/reader-workspace-panels";
 import { ReaderImportControls } from "@/components/reader/reader-import-controls";
 import { PwaUpdateNotice } from "@/components/reader/pwa-update-notice";
-import { ToolReferenceDisplayModeProvider } from "@/components/reader/tool-reference-context";
+import { ToolReferenceDisplayModeProvider, type ToolReferenceActions } from "@/components/reader/tool-reference-context";
 import { CompletionCelebration } from "@/components/reader/completion-celebration";
 import { GuidedTour } from "@/components/reader/guided-tour";
 import type { StudyToolsPanelProps } from "@/components/reader/study-tools-panel";
@@ -173,7 +173,7 @@ export function KJVReader() {
   const [pendingReaderScrollTargets, setPendingReaderScrollTargets] = useState<
     PendingReaderScrollTarget[]
   >([]);
-  const [readingQuizRequest, setReadingQuizRequest] = useState<QuizReadingRequest | null>(null);
+  const [readingQuizRequest, setReadingQuizRequest] = useState<QuizDialogRequest | null>(null);
   const [sidebarOpenRequestKey, setSidebarOpenRequestKey] = useState(0);
   const [sidebarCloseRequestKey, setSidebarCloseRequestKey] = useState(0);
   const [isReferenceCommandOpen, setIsReferenceCommandOpen] = useState(false);
@@ -255,6 +255,8 @@ export function KJVReader() {
       setTimelineOpenTarget,
       referenceLinkOpenTarget,
       setReferenceLinkOpenTarget,
+      quizReferenceOpenTarget,
+      setQuizReferenceOpenTarget,
     },
     readingProgress: { readChapters, setReadChapters },
     corpus: { books, isCorpusLoaded, loadError },
@@ -356,6 +358,7 @@ export function KJVReader() {
     mapsOpenTarget,
     timelineOpenTarget,
     referenceLinkOpenTarget,
+    quizReferenceOpenTarget,
   });
   const {
     isMapDialogOpen,
@@ -1630,6 +1633,12 @@ export function KJVReader() {
     contextVerseCount,
   });
 
+  const quizReferenceActions = useMemo<ToolReferenceActions>(() => ({
+    renderPreview: referencePreviewContent,
+    onOpenReference: reference => openConcordanceReference(reference, quizReferenceOpenTarget),
+    onCloseSidebar: closeRightSidebarForMobile,
+  }), [referencePreviewContent, openConcordanceReference, quizReferenceOpenTarget, closeRightSidebarForMobile]);
+
   const selectGenealogyPerson = useCallback(
     (personId: string) => {
       if (!personId) {
@@ -2040,6 +2049,8 @@ export function KJVReader() {
     timelineOpenTarget,
     onTimelineOpenTargetChange: setTimelineOpenTarget,
     onReferenceLinkOpenTargetChange: setReferenceLinkOpenTarget,
+    quizReferenceOpenTarget,
+    onQuizReferenceOpenTargetChange: setQuizReferenceOpenTarget,
     showWelcomeHomeAtStartup,
     onShowWelcomeHomeAtStartupChange: setShowWelcomeHomeAtStartup,
     shortcutBindings,
@@ -2322,9 +2333,7 @@ export function KJVReader() {
     <ToolReferenceDisplayModeProvider
       mode={toolReferenceDisplayMode}
       books={books}
-      renderPreview={referencePreviewContent}
-      onOpenReference={openConcordanceReference}
-      onCloseSidebar={closeRightSidebarForMobile}
+      quizActions={quizReferenceActions}
     >
       <div
         className="reader-shell h-screen w-full overflow-hidden bg-background"
@@ -2360,6 +2369,12 @@ export function KJVReader() {
           requestKey={sidebarCloseRequestKey}
           enabled={sidebarAvailable}
         />
+        <QuizNavigationProvider
+          sidebarAvailable={sidebarAvailable}
+          sidebarQuiz={studyWorkspaceTab === "quiz"}
+          showSidebarQuiz={() => setStudyWorkspaceTab("quiz")}
+          setDialog={setReadingQuizRequest}
+        >
         <SidebarInset className="flex h-screen min-h-0 flex-col overflow-hidden">
           <ReaderTopBar
             isStudyMode={isStudyMode}
@@ -2400,6 +2415,7 @@ export function KJVReader() {
           readerContent={
               <div className="relative flex h-full min-h-0 min-w-0 flex-1 overflow-hidden">
                 {mountedTabPanels}
+                <QuizReturnButton />
               </div>
             }
           />
@@ -2437,6 +2453,8 @@ export function KJVReader() {
             />
           </Suspense>
         ) : null}
+        {readingQuizRequest && !completionCelebrationProps.open ? <Suspense fallback={null}><LazyReadingQuizDialog request={readingQuizRequest} readChapters={readChapters} onClose={() => setReadingQuizRequest(null)} /></Suspense> : null}
+        </QuizNavigationProvider>
       </SidebarProvider>
 
       <Toaster theme={theme} />
@@ -2478,7 +2496,6 @@ export function KJVReader() {
       ) : null}
 
       <CompletionCelebration {...completionCelebrationProps} />
-      {readingQuizRequest && !completionCelebrationProps.open ? <Suspense fallback={null}><LazyReadingQuizDialog request={readingQuizRequest} readChapters={readChapters} onClose={() => setReadingQuizRequest(null)} /></Suspense> : null}
 
       {isGenealogyTreeOpen ? (
         <Suspense fallback={null}>

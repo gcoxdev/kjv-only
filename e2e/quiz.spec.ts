@@ -222,7 +222,15 @@ for(const width of [390,1280]) test(`sidebar quiz, interactive controls, evidenc
     if(i===0) {
       const reference=question.refs[0];
       await quiz.getByRole('button',{name:reference.label,exact:true}).hover();
-      await expect(page.locator('[data-slot=popover-content]')).toContainText(reference.verses[0].text);await page.keyboard.press('Escape');
+      const preview = page.locator('[data-slot=popover-content]');
+      await expect(preview).toContainText(reference.verses[0].text);
+      await preview.getByRole('button', {name:'Open', exact:true}).click();
+      const back = page.getByRole('button', {name:/^Return to quiz/});
+      await expect(back).toBeInViewport();
+      await expect(quiz).not.toBeVisible();
+      await back.click();
+      await expect(quiz.getByRole('heading', {name:question.prompt, exact:true})).toBeVisible();
+      await expect(quiz.getByRole('region', {name:'Answer feedback'})).toBeVisible();
     }
     await quiz.getByRole('button',{name:i===count-1?'Finish quiz':'Next',exact:true}).click();
   }
@@ -401,10 +409,50 @@ test('reference display setting offers Popover and Dialog and preserves the sele
   await expect(page.getByRole('button',{name:'Reference dialog',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 
+test('quiz reference target persists independently and reuses the selected panel', async ({page}) => {
+  await page.goto('/#tab=0&tabs=h&layout=Settings:page.settings');
+  const targeting = page.getByRole('tab', {name:'Targeting', exact:true});
+  const general = page.getByLabel('Reference Link Target', {exact:true});
+  const quizTarget = page.getByLabel('Quiz Reference Target', {exact:true});
+  await targeting.click();
+  await general.click();
+  await page.getByRole('option', {name:'New Panel', exact:true}).click();
+  await expect(quizTarget).toContainText('New Tab');
+  await quizTarget.click();
+  await page.getByRole('option', {name:'Targeted Panel', exact:true}).click();
+  await expect(quizTarget).toContainText('Targeted Panel');
+  await page.reload();
+  await targeting.click();
+  await expect(quizTarget).toContainText('Targeted Panel');
+  await expect(general).toContainText('New Panel');
+  await expect(page.getByRole('button', {name:'Target this panel', exact:true})).toBeVisible();
+
+  await page.goto('/?quiz-target=1#tab=0&tabs=h&layout=Study:h50(picker*;quiz)');
+  const panelId = await page.getByRole('region', {name:'Panel Home panel'}).getAttribute('data-panel-leaf-id');
+  const quiz = page.getByRole('region', {name:'Bible quiz', exact:true});
+  await openJaredFamilyExercise(page, quiz);
+  await quiz.getByRole('button', {name:'Read passage / hint', exact:true}).click();
+  await quiz.getByRole('button', {name:'Genesis 5:18–25', exact:true}).hover();
+  await page.getByRole('button', {name:'Open', exact:true}).click();
+  const passage = page.getByRole('region', {name:'Genesis 5 panel', exact:true});
+  await expect(passage).toHaveAttribute('data-panel-leaf-id', panelId!);
+  await expect(passage.locator('.verse-reference-highlight[data-verse-number="18"]')).toBeInViewport();
+  await expect(quiz).toBeVisible();
+
+  // An ordinary reference should still open beside the targeted panel.
+  await page.goto('/?quiz-target=2#tab=0&tabs=h&layout=Reading:GEN.1*');
+  await page.getByRole('button', {name:'Details for beginning', exact:true}).first().click();
+  const sidebar = page.getByRole('region', {name:'Study sidebar'});
+  await sidebar.getByRole('button', {name:/^References \d+$/}).click();
+  await sidebar.getByRole('button', {name:'EXO.20.11', exact:true}).click();
+  await expect(page.getByRole('region', {name:'Exodus 20 panel', exact:true})).toBeVisible();
+  await expect(page.getByRole('region', {name:'Genesis 1 panel', exact:true})).toBeVisible();
+});
+
 for(const mobile of [false,true]) test(`quiz uses shared reference dialog with context and Open (${mobile?'touch':'desktop'})`,async({browser})=>{
   const context=await browser.newContext({baseURL:test.info().project.use.baseURL,viewport:{width:mobile?390:1280,height:900},hasTouch:mobile,isMobile:mobile});
   const page=await context.newPage();
-  await page.addInitScript(()=>localStorage.setItem('kjv-display-settings-v1',JSON.stringify({toolReferenceDisplayMode:'dialog'})));
+  await page.addInitScript(()=>localStorage.setItem('kjv-display-settings-v1',JSON.stringify({toolReferenceDisplayMode:'dialog',referenceLinkOpenTarget:'new-panel'})));
   await page.goto(`${test.info().project.use.baseURL ?? 'http://127.0.0.1:4176'}/#tab=0&tabs=h&layout=Quiz:quiz`);
   const quiz=page.getByRole('region',{name:'Bible quiz',exact:true}).first();
   await openJaredFamilyExercise(page,quiz);
@@ -423,12 +471,13 @@ for(const mobile of [false,true]) test(`quiz uses shared reference dialog with c
   expect(scan.violations.filter(v=>['serious','critical'].includes(v.impact??''))).toEqual([]);
   await dialog.getByRole('button',{name:'Open',exact:true}).click();
   await expect(dialog).not.toBeVisible();
-  await expect.poll(()=>page.url()).toMatch(/GEN\.5/);
+  await expect(page).toHaveURL(/#tab=1&.*GEN\.5/);
+  await expect(quiz).not.toBeVisible();
   await context.close();
 });
 
 test('quiz references use table mode with expandable context',async({page})=>{
-  await page.addInitScript(()=>localStorage.setItem('kjv-display-settings-v1',JSON.stringify({toolReferenceDisplayMode:'table'})));
+  await page.addInitScript(()=>localStorage.setItem('kjv-display-settings-v1',JSON.stringify({toolReferenceDisplayMode:'table',quizReferenceOpenTarget:'new-panel'})));
   const quiz=await quizPanel(page);
   await openJaredFamilyExercise(page,quiz);
   await quiz.getByRole('button',{name:'Read passage / hint',exact:true}).click();
@@ -436,7 +485,10 @@ test('quiz references use table mode with expandable context',async({page})=>{
   await expect(table).toContainText('Jared');
   await table.getByRole('button',{name:'Context',exact:true}).click();
   await expect(table.locator('[data-context-line="surrounding"]')).toHaveCount(2);
-  await expect(table.getByRole('button',{name:'Open',exact:true})).toBeVisible();
+  await table.getByRole('button',{name:'Open',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Genesis 5 panel',exact:true})).toBeVisible();
+  await expect(quiz).toBeVisible();
+  await expect(page).toHaveURL(/#tab=0&.*GEN\.5/);
 });
 
 for (const sample of [
@@ -903,15 +955,24 @@ for (const [width, height] of [[320, 568], [390, 844]]) {
     const actions = quiz.getByRole('navigation', {name:'Quiz question actions'});
     await expect(actions).toBeInViewport({ratio: 1});
     await expect(quiz.getByRole('heading', {name:questions[0].prompt})).toBeInViewport();
-    await quiz.evaluate(el => { el.scrollTop = el.scrollHeight / 2; });
-    await expect(actions).toBeInViewport({ratio: 1});
+    const scroller = quiz.locator('[data-quiz-scroll]');
+    const footerTop = () => actions.evaluate(el => el.getBoundingClientRect().top);
+    const initialTop = await footerTop();
+    expect(await scroller.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+    for (const fraction of [0.5, 1, 0]) {
+      await scroller.evaluate((el, ratio) => { el.scrollTop = ratio * (el.scrollHeight - el.clientHeight); }, fraction);
+      await expect(actions).toBeInViewport({ratio: 1});
+      expect(await footerTop()).toBe(initialTop);
+    }
     await button('Skip').click();
     await expect(button('Next')).toBeInViewport({ratio: 1});
-    await quiz.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await scroller.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    expect(await footerTop()).toBe(initialTop);
     await button('Next').click();
     await expect(quiz.getByRole('heading', {name:questions[1].prompt})).toBeFocused();
     await expect(button('Submit answer')).toBeInViewport({ratio: 1});
-    expect(await quiz.evaluate(el => el.scrollTop === 0 && el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await footerTop()).toBe(initialTop);
+    expect(await scroller.evaluate(el => el.scrollTop === 0 && el.scrollWidth <= el.clientWidth)).toBe(true);
     await button('Skip').click();
     await expect(button('Finish quiz')).toBeInViewport({ratio: 1});
     await button('Finish quiz').click();

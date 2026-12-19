@@ -71,6 +71,21 @@ for (const item of cases) for (const destination of ["new-panel", "new-tab", "ta
   });
 }
 
+test("each targeting option has a visible description linked to its dropdown", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#tab=0&tabs=h&layout=Settings:page.settings");
+  await page.getByRole("tab", { name: "Targeting", exact: true }).click();
+  const panel = page.getByRole("tabpanel", { name: "Targeting" });
+  const controls = panel.getByRole("combobox");
+  await expect(controls).toHaveCount(9);
+  for (const control of await controls.all()) {
+    const description = panel.locator(`[id="${await control.getAttribute("aria-describedby")}"]`);
+    await expect(description).toBeVisible();
+    await expect(control).toHaveAccessibleDescription(await description.innerText());
+  }
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
 test("targeting settings are separate and persist", async ({ page }) => {
   await page.goto("/#tab=0&tabs=h&layout=Settings:page.settings");
   await page.getByRole("tab", { name: "Targeting", exact: true }).click();

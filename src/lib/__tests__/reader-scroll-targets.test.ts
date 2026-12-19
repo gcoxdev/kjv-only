@@ -108,6 +108,16 @@ describe("reader scroll targets", () => {
     expect(calculateReaderScrollTop(240, 80, 400, 2000)).toBe(80);
   });
 
+  it("centers above an overlay and top-aligns passages that only fit behind it", () => {
+    expect(calculateReaderScrollTop(240, 80, 400, 2000, 64)).toBe(112);
+    expect(calculateReaderScrollTop(240, 360, 400, 2000, 64)).toBe(240);
+  });
+
+  it("keeps the actual scroll limits when a return button is present", () => {
+    expect(calculateReaderScrollTop(8, 80, 400, 2000, 64)).toBe(0);
+    expect(calculateReaderScrollTop(1856, 80, 400, 2000, 64)).toBe(1600);
+  });
+
   it("selects the pending target for the active tab without consuming hidden-tab targets first", () => {
     const queue = [
       {

@@ -21,6 +21,7 @@ type UsePanelTargetingParams = {
   mapsOpenTarget: VisualToolOpenTarget;
   timelineOpenTarget: VisualToolOpenTarget;
   referenceLinkOpenTarget: ReferenceLinkOpenTarget;
+  quizReferenceOpenTarget: ReferenceLinkOpenTarget;
 };
 
 export function usePanelTargeting({
@@ -33,6 +34,7 @@ export function usePanelTargeting({
   mapsOpenTarget,
   timelineOpenTarget,
   referenceLinkOpenTarget,
+  quizReferenceOpenTarget,
 }: UsePanelTargetingParams) {
   const [targetedPanelLeafId, setTargetedPanelLeafIdState] = useState<string | null>(
     null,
@@ -75,7 +77,8 @@ export function usePanelTargeting({
       genealogyOpenTarget === "targeted-panel" ||
       mapsOpenTarget === "targeted-panel" ||
       timelineOpenTarget === "targeted-panel" ||
-      referenceLinkOpenTarget === "targeted-panel",
+      referenceLinkOpenTarget === "targeted-panel" ||
+      quizReferenceOpenTarget === "targeted-panel",
     [
       bookmarkOpenTarget,
       notesLinkOpenTarget,
@@ -83,6 +86,7 @@ export function usePanelTargeting({
       mapsOpenTarget,
       timelineOpenTarget,
       referenceLinkOpenTarget,
+      quizReferenceOpenTarget,
       searchResultOpenTarget,
       wordVerseSelectionTarget,
     ],

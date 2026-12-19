@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useContext, useId, useRef, useState } from "react";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -10,6 +10,7 @@ import { ToolReferenceList } from "@/components/reader/tool-reference-list";
 import { useToolReferenceContext } from "@/components/reader/tool-reference-context";
 import { quizFamilyRoot, quizReferenceCode } from "@/lib/quiz/engine";
 import { cn } from "@/lib/utils";
+import { QuizReferenceContext } from "./quiz-navigation";
 import { QuizMap } from "./quiz-map";
 import type { QuizAnswer, QuizEntry, QuizQuestion } from "@/lib/quiz/types";
 export function QuizSelect({ label, value, items, onChange, disabled = false, className }: { label: string; value: string; items: { value: string; label: string }[]; onChange: (value: string) => void; disabled?: boolean; className?: string }) {
@@ -19,10 +20,15 @@ export function QuizSelect({ label, value, items, onChange, disabled = false, cl
   </Select></Field>;
 }
 export function QuizEvidence({ question }: { question: QuizQuestion }) {
-  const { actions } = useToolReferenceContext();
-  if (!actions) throw new Error("Quiz references require the reader reference provider.");
+  const { quizActions } = useToolReferenceContext();
+  const leaveForPassage = useContext(QuizReferenceContext);
+  if (!quizActions) throw new Error("Quiz references require the reader reference provider.");
   return <>
-    {question.refs.length ? <ToolReferenceList references={question.refs.map(quizReferenceCode)} referenceLabels={Object.fromEntries(question.refs.map(r => [quizReferenceCode(r), r.label]))} highlightWord="" {...actions} /> : null}
+    {question.refs.length ? <ToolReferenceList references={question.refs.map(quizReferenceCode)} referenceLabels={Object.fromEntries(question.refs.map(r => [quizReferenceCode(r), r.label]))} highlightWord="" {...quizActions}
+      onOpenReference={reference => {
+        leaveForPassage?.(question.id);
+        quizActions.onOpenReference(reference);
+      }} /> : null}
     {question.evidence ? <p className="text-xs text-muted-foreground">{question.evidence}</p> : null}
     {question.measure ? <p className="text-xs text-muted-foreground">Modern equivalents are approximate. Measurement sources are listed on Credits.</p> : null}
   </>;

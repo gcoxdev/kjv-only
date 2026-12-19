@@ -696,7 +696,7 @@ const HELP_SECTIONS: HelpSection[] = [
       {
         label: "What the Targeting tab controls",
         body:
-          "The Targeting tab controls where actions open. Word and verse selection, note links, search results, bookmarks, and reference links can each use their own destination behavior. Genealogy, Maps, and Timeline each have a separate setting for Dialog, New Panel, New Tab, or Targeted Panel. A targeted panel is marked from its panel options menu.",
+          "The Targeting tab controls where actions open. Word and verse selection, note links, search results, bookmarks, and reference links can each use their own destination behavior. Quiz Reference Target opens passages in a new tab by default. You can choose New Panel or Targeted Panel independently of Reference Link Target. Genealogy, Maps, and Timeline each have a separate setting for Dialog, New Panel, New Tab, or Targeted Panel. A targeted panel is marked from its panel options menu.",
         keywords: ["targeting tab", "open target", "new tab", "new panel", "targeted panel"],
       },
       {

@@ -2,23 +2,9 @@ import { applyQuizAction, DAY, gradeQuizEntry, rebuildQuizAttempts, validQuizAns
 import { record, strings } from "./data";
 import { enqueueReadingQuiz, nextReadingQuizStep, prepareReadingQuizStep, skipReadingQuizStep, validReadingFlows } from "./reading";
 import type { QuizAction, QuizAttempt, QuizBackup, QuizBank, QuizPracticeOptions, QuizReadingFlow, QuizReadingRequest, QuizSession, QuizSnapshot } from "./types";
-const DATABASE = "kjv-only-quiz-v1";
-let database: Promise<IDBDatabase> | undefined;
-function openDatabase() {
-  return database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 2);
-    request.onupgradeneeded = () => { for (const name of ["sessions", "attempts", "readingFlows"]) if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name, { keyPath: "id" }); };
-    request.onerror = () => reject(new Error("Quiz storage is unavailable. Your existing data has not been changed."));
-    request.onblocked = () => reject(new Error("Close other app windows and retry opening quiz storage."));
-    request.onsuccess = () => { const db = request.result; db.onversionchange = () => { db.close(); database = undefined; }; resolve(db); };
-  }).catch(error => { database = undefined; throw error; });
-}
-const listeners = new Set<() => void>();
-const channel = typeof window !== "undefined" && typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(DATABASE) : null;
-function notify() { for (const listener of listeners) listener(); }
-channel?.addEventListener("message", notify);
-export function subscribeQuiz(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
-function readStore<T>(store: IDBObjectStore): Promise<T[]> { return new Promise((resolve, reject) => { const request = store.getAll(); request.onsuccess = () => resolve(request.result as T[]); request.onerror = () => reject(request.error); }); }
+import { notifyQuizChange, openDatabase, readStore } from "./database";
+export { subscribeQuiz } from "./database";
+
 export async function readQuizSnapshot(bank: QuizBank): Promise<QuizSnapshot> {
   const db = await openDatabase(), tx = db.transaction(["sessions", "attempts", "readingFlows"], "readonly");
   const [sessions, attempts, readingFlows] = await Promise.all([readStore<QuizSession>(tx.objectStore("sessions")), readStore<QuizAttempt>(tx.objectStore("attempts")), readStore<QuizReadingFlow>(tx.objectStore("readingFlows"))]);
@@ -44,7 +30,7 @@ async function change(bank: QuizBank, mutation: (state: QuizSnapshot) => void): 
       } catch (error) { failure = error; tx.abort(); }
     }
     sr.onsuccess = ready; ar.onsuccess = ready; fr.onsuccess = ready;
-    tx.oncomplete = () => { notify(); channel?.postMessage("changed"); resolve(next); };
+    tx.oncomplete = () => { notifyQuizChange(next); resolve(next); };
     tx.onabort = () => reject(failure ?? new Error("Could not save quiz progress. Keep this page open and retry or export a backup."));
     tx.onerror = () => { /* onabort reports the failed atomic transaction. */ };
   });
@@ -123,7 +109,7 @@ export function importQuizBackup(bank: QuizBank, backup: QuizBackup) { return ch
   state.attempts = rebuildQuizAttempts(bank, state);
 }); }
 export async function exportQuizData(): Promise<QuizSnapshot> { const db = await openDatabase(), tx = db.transaction(["sessions", "attempts", "readingFlows"], "readonly"); const [sessions, attempts, readingFlows] = await Promise.all([readStore<QuizSession>(tx.objectStore("sessions")), readStore<QuizAttempt>(tx.objectStore("attempts")), readStore<QuizReadingFlow>(tx.objectStore("readingFlows"))]); return { sessions, attempts, readingFlows }; }
-export async function resetQuizData() { const db = await openDatabase(); await new Promise<void>((resolve, reject) => { const tx = db.transaction(["sessions", "attempts", "readingFlows"], "readwrite"); tx.objectStore("sessions").clear(); tx.objectStore("attempts").clear(); tx.objectStore("readingFlows").clear(); tx.oncomplete = () => { notify(); channel?.postMessage("changed"); resolve(); }; tx.onabort = () => reject(tx.error); }); }
+export async function resetQuizData() { const db = await openDatabase(); await new Promise<void>((resolve, reject) => { const tx = db.transaction(["sessions", "attempts", "readingFlows"], "readwrite"); tx.objectStore("sessions").clear(); tx.objectStore("attempts").clear(); tx.objectStore("readingFlows").clear(); tx.oncomplete = () => { notifyQuizChange({ sessions: [], attempts: [], readingFlows: [] }); resolve(); }; tx.onabort = () => reject(tx.error); }); }
 
 export async function offerReadingQuiz(bank: QuizBank, request: QuizReadingRequest, options: QuizPracticeOptions, owner: string, readChapters: ReadonlySet<string>) {
   let flowId = "", sessionId: string | null = null;

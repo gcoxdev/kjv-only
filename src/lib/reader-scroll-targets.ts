@@ -64,11 +64,14 @@ export function calculateReaderScrollTop(
   blockHeight: number,
   viewportHeight: number,
   scrollHeight: number,
+  bottomInset = 0,
 ) {
+  const visibleHeight = Math.max(0, viewportHeight - bottomInset);
   const unclampedTop =
-    blockHeight >= viewportHeight
+    blockHeight >= visibleHeight
       ? blockTop
-      : blockTop - viewportHeight / 2 + blockHeight / 2;
+      : blockTop - (visibleHeight - blockHeight) / 2;
+  // An overlay reduces the visible area, but the scroll limit stays the same.
   const maxTop = Math.max(0, scrollHeight - viewportHeight);
   return Math.min(Math.max(0, unclampedTop), maxTop);
 }

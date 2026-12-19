@@ -15,11 +15,16 @@ export type ToolReferenceActions = {
 const ToolReferenceContext = createContext<{
   mode: ToolReferenceDisplayMode;
   books: Book[];
-  actions: ToolReferenceActions | null;
-}>({ mode: "buttons", books: [], actions: null });
+  quizActions: ToolReferenceActions | null;
+}>({ mode: "buttons", books: [], quizActions: null });
 
-export function ToolReferenceDisplayModeProvider({ mode, books, renderPreview, onOpenReference, onCloseSidebar, children }: ToolReferenceActions & { mode: ToolReferenceDisplayMode; books: Book[]; children: ReactNode }) {
-  const value = useMemo(() => ({ mode, books, actions: { renderPreview, onOpenReference, onCloseSidebar } }), [mode, books, renderPreview, onOpenReference, onCloseSidebar]);
+export function ToolReferenceDisplayModeProvider({ mode, books, quizActions, children }: {
+  mode: ToolReferenceDisplayMode;
+  books: Book[];
+  quizActions: ToolReferenceActions;
+  children: ReactNode;
+}) {
+  const value = useMemo(() => ({ mode, books, quizActions }), [mode, books, quizActions]);
   return <ToolReferenceContext.Provider value={value}>{children}</ToolReferenceContext.Provider>;
 }
 

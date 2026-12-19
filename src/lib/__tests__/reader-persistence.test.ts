@@ -29,6 +29,19 @@ describe("reader persistence schemas", () => {
     expect(parsed.toolReferenceDisplayMode).toBe("table")
   })
 
+  it("defaults quiz references to a new tab independently of other reference links", () => {
+    const legacy = { referenceLinkOpenTarget: "new-panel" }
+    expect(parseReaderDisplaySettings(legacy)).toMatchObject({
+      ...legacy, quizReferenceOpenTarget: "new-tab",
+    })
+    expect(parseReaderDisplaySettings({ ...legacy, quizReferenceOpenTarget: "dialog" })
+      .quizReferenceOpenTarget).toBe("new-tab")
+    for (const quizReferenceOpenTarget of ["new-tab", "new-panel", "targeted-panel"]) {
+      const settings = { ...legacy, quizReferenceOpenTarget }
+      expect(parseReaderDisplaySettings(settings)).toMatchObject(settings)
+    }
+  })
+
   it("preserves the legacy popover choice and accepts dialog previews", () => {
     expect(parseReaderDisplaySettings({ toolReferenceDisplayMode: "buttons" }).toolReferenceDisplayMode).toBe("buttons")
     expect(parseReaderDisplaySettings({ toolReferenceDisplayMode: "dialog" }).toolReferenceDisplayMode).toBe("dialog")

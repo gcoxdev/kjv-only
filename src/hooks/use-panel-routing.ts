@@ -603,13 +603,13 @@ export function usePanelRouting({
     [openReaderTarget],
   );
 
-  const openChapterReferenceWithDestination = useCallback(
+  const openChapterReference = useCallback(
     (
       bookIndex: number,
       chapterIndex: number,
       verseStart: number,
-      verseEnd: number,
-      destination: ReferenceLinkOpenTarget,
+      verseEnd = verseStart,
+      destination: ReferenceLinkOpenTarget = referenceLinkOpenTarget,
     ) => {
       openReaderTarget(
         verseStart === verseEnd
@@ -628,7 +628,7 @@ export function usePanelRouting({
         destination,
       );
     },
-    [openReaderTarget],
+    [openReaderTarget, referenceLinkOpenTarget],
   );
 
   const openBookmarkTarget = useCallback(
@@ -654,24 +654,6 @@ export function usePanelRouting({
       );
     },
     [openSearchResultTargetWithDestination, searchResultOpenTarget],
-  );
-
-  const openChapterReference = useCallback(
-    (
-      bookIndex: number,
-      chapterIndex: number,
-      verseStart: number,
-      verseEnd = verseStart,
-    ) => {
-      openChapterReferenceWithDestination(
-        bookIndex,
-        chapterIndex,
-        verseStart,
-        verseEnd,
-        referenceLinkOpenTarget,
-      );
-    },
-    [openChapterReferenceWithDestination, referenceLinkOpenTarget],
   );
 
   const runReferenceCommandAction = useCallback(

@@ -70,6 +70,7 @@ export type ReaderDisplaySettings = {
   mapsOpenTarget: VisualToolOpenTarget
   timelineOpenTarget: VisualToolOpenTarget
   referenceLinkOpenTarget: ReferenceLinkOpenTarget
+  quizReferenceOpenTarget: ReferenceLinkOpenTarget
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -125,6 +126,7 @@ export function defaultReaderDisplaySettings(): ReaderDisplaySettings {
     mapsOpenTarget: "dialog",
     timelineOpenTarget: "dialog",
     referenceLinkOpenTarget: "new-tab",
+    quizReferenceOpenTarget: "new-tab",
   }
 }
 
@@ -225,6 +227,9 @@ export function parseReaderDisplaySettings(
     referenceLinkOpenTarget: isOneOf(value.referenceLinkOpenTarget, REFERENCE_TARGETS)
       ? value.referenceLinkOpenTarget
       : defaults.referenceLinkOpenTarget,
+    quizReferenceOpenTarget: isOneOf(value.quizReferenceOpenTarget, REFERENCE_TARGETS)
+      ? value.quizReferenceOpenTarget
+      : defaults.quizReferenceOpenTarget,
   }
 }
 

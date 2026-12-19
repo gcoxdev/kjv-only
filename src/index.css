@@ -685,6 +685,18 @@
     background-color: color-mix(in oklch, var(--chart-2) 10%, transparent);
 }
 
+/* Keep Resume quiz legible while the chapter controls share a narrow row. */
+@container toolbar (width < 34rem) {
+    [data-quiz-resume] + div button > span {
+        display: none;
+    }
+}
+
+/* Leave room to scroll the final verse above the floating quiz shortcut. */
+.reader-shell:has([data-quiz-return]) [data-reader-chapter-root] {
+    padding-bottom: 4rem;
+}
+
 .verse-reference-highlight {
     background-color: var(--verse-highlight-bg);
     color: var(--verse-highlight-fg);

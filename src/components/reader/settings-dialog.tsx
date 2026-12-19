@@ -116,6 +116,8 @@ export type SettingsPanelContentProps = {
   onTimelineOpenTargetChange: (target: VisualToolOpenTarget) => void;
   referenceLinkOpenTarget: ReferenceLinkOpenTarget;
   onReferenceLinkOpenTargetChange: (target: ReferenceLinkOpenTarget) => void;
+  quizReferenceOpenTarget: ReferenceLinkOpenTarget;
+  onQuizReferenceOpenTargetChange: (target: ReferenceLinkOpenTarget) => void;
   showWelcomeHomeAtStartup: boolean;
   onShowWelcomeHomeAtStartupChange: (checked: boolean) => void;
   shortcutBindings: ShortcutBindings;
@@ -176,6 +178,8 @@ export function SettingsPanelContent({
   onTimelineOpenTargetChange,
   referenceLinkOpenTarget,
   onReferenceLinkOpenTargetChange,
+  quizReferenceOpenTarget,
+  onQuizReferenceOpenTargetChange,
   showWelcomeHomeAtStartup,
   onShowWelcomeHomeAtStartupChange,
   shortcutBindings,
@@ -208,30 +212,6 @@ export function SettingsPanelContent({
         : wordVerseSelectionTarget === "new-panel"
           ? "New Panel"
           : "Targeted Panel";
-  const notesLinkTargetLabel =
-    notesLinkOpenTarget === "new-tab"
-      ? "New Tab"
-      : notesLinkOpenTarget === "new-panel"
-        ? "New Panel"
-        : "Targeted Panel";
-  const searchResultTargetLabel =
-    searchResultOpenTarget === "new-tab"
-      ? "New Tab"
-      : searchResultOpenTarget === "new-panel"
-        ? "New Panel"
-        : "Targeted Panel";
-  const bookmarkTargetLabel =
-    bookmarkOpenTarget === "new-tab"
-      ? "New Tab"
-      : bookmarkOpenTarget === "new-panel"
-        ? "New Panel"
-        : "Targeted Panel";
-  const referenceLinkTargetLabel =
-    referenceLinkOpenTarget === "new-tab"
-      ? "New Tab"
-      : referenceLinkOpenTarget === "new-panel"
-        ? "New Panel"
-        : "Targeted Panel";
   const readerColorThemeLabel = readerColorThemeLabels[readerColorTheme];
 
   useEffect(() => {
@@ -522,175 +502,86 @@ export function SettingsPanelContent({
         value="targeting"
         className="mt-3 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 py-2"
       >
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-2">
-                <div className="flex min-w-0 items-center justify-between gap-3">
-                  <Label htmlFor="word-verse-selection-target">Word / Verse Selection Target</Label>
-                </div>
-                <Select
-                  value={wordVerseSelectionTarget}
-                  onValueChange={(value) => {
-                    if (
-                      value === "sidebar" ||
-                      value === "new-tab" ||
-                      value === "new-panel" ||
-                      value === "targeted-panel"
-                    ) {
-                      onWordVerseSelectionTargetChange(value);
-                    }
-                  }}
-                >
-                  <SelectTrigger id="word-verse-selection-target" className="w-full">
-                    <SelectValue placeholder="Sidebar">
-                      {wordVerseSelectionTargetLabel}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="sidebar">Sidebar</SelectItem>
-                      <SelectItem value="new-tab">New Tab</SelectItem>
-                      <SelectItem value="new-panel">New Panel</SelectItem>
-                      <SelectItem value="targeted-panel">Targeted Panel</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-col gap-2 border-t pt-3">
-                <div className="flex min-w-0 items-center justify-between gap-3">
-                  <Label htmlFor="notes-link-target">Notes Link Target</Label>
-                </div>
-                <Select
-                  value={notesLinkOpenTarget}
-                  onValueChange={(value) => {
-                    if (
-                      value === "new-tab" ||
-                      value === "new-panel" ||
-                      value === "targeted-panel"
-                    ) {
-                      onNotesLinkOpenTargetChange(value);
-                    }
-                  }}
-                >
-                  <SelectTrigger id="notes-link-target" className="w-full">
-                    <SelectValue placeholder="New Panel">
-                      {notesLinkTargetLabel}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="new-tab">New Tab</SelectItem>
-                      <SelectItem value="new-panel">New Panel</SelectItem>
-                      <SelectItem value="targeted-panel">Targeted Panel</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-col gap-2 border-t pt-3">
-                <div className="flex min-w-0 items-center justify-between gap-3">
-                  <Label htmlFor="search-result-target">Search Result Target</Label>
-                </div>
-                <Select
-                  value={searchResultOpenTarget}
-                  onValueChange={(value) => {
-                    if (
-                      value === "new-tab" ||
-                      value === "new-panel" ||
-                      value === "targeted-panel"
-                    ) {
-                      onSearchResultOpenTargetChange(value);
-                    }
-                  }}
-                >
-                  <SelectTrigger id="search-result-target" className="w-full">
-                    <SelectValue placeholder="New Panel">
-                      {searchResultTargetLabel}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="new-tab">New Tab</SelectItem>
-                      <SelectItem value="new-panel">New Panel</SelectItem>
-                      <SelectItem value="targeted-panel">Targeted Panel</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-col gap-2 border-t pt-3">
-                <div className="flex min-w-0 items-center justify-between gap-3">
-                  <Label htmlFor="bookmark-target">Bookmark Target</Label>
-                </div>
-                <Select
-                  value={bookmarkOpenTarget}
-                  onValueChange={(value) => {
-                    if (
-                      value === "new-tab" ||
-                      value === "new-panel" ||
-                      value === "targeted-panel"
-                    ) {
-                      onBookmarkOpenTargetChange(value);
-                    }
-                  }}
-                >
-                  <SelectTrigger id="bookmark-target" className="w-full">
-                    <SelectValue placeholder="New Panel">
-                      {bookmarkTargetLabel}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="new-tab">New Tab</SelectItem>
-                      <SelectItem value="new-panel">New Panel</SelectItem>
-                      <SelectItem value="targeted-panel">Targeted Panel</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-col gap-2 border-t pt-3">
-                <div className="flex min-w-0 items-center justify-between gap-3">
-                  <Label htmlFor="reference-link-target">Reference Link Target</Label>
-                </div>
-                <Select
-                  value={referenceLinkOpenTarget}
-                  onValueChange={(value) => {
-                    if (
-                      value === "new-tab" ||
-                      value === "new-panel" ||
-                      value === "targeted-panel"
-                    ) {
-                      onReferenceLinkOpenTargetChange(value);
-                    }
-                  }}
-                >
-                  <SelectTrigger id="reference-link-target" className="w-full">
-                    <SelectValue placeholder="New Tab">
-                      {referenceLinkTargetLabel}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="new-tab">New Tab</SelectItem>
-                      <SelectItem value="new-panel">New Panel</SelectItem>
-                      <SelectItem value="targeted-panel">Targeted Panel</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-              {([
-                ["genealogy", "Genealogy", genealogyOpenTarget, onGenealogyOpenTargetChange],
-                ["maps", "Maps", mapsOpenTarget, onMapsOpenTargetChange],
-                ["timeline", "Timeline", timelineOpenTarget, onTimelineOpenTargetChange],
-              ] as const).map(([id, label, value, onChange]) => (
-                <Field key={id} className="border-t pt-3">
-                  <FieldLabel htmlFor={`${id}-target`}>{label} Target</FieldLabel>
-                  <FieldDescription>Where to open the {label.toLowerCase()} viewer.</FieldDescription>
-                  <Select value={value} onValueChange={next => {
-                    if (next === "dialog" || next === "new-panel" || next === "new-tab" || next === "targeted-panel") onChange(next);
-                  }}>
-                    <SelectTrigger id={`${id}-target`} className="w-full"><SelectValue>{VISUAL_TARGET_LABELS[value]}</SelectValue></SelectTrigger>
-                    <SelectContent><SelectGroup>{Object.entries(VISUAL_TARGET_LABELS).map(([target, title]) => <SelectItem key={target} value={target}>{title}</SelectItem>)}</SelectGroup></SelectContent>
-                  </Select>
-                </Field>
-              ))}
+        <div className="flex flex-col gap-3">
+          <Field>
+            <FieldLabel htmlFor="word-verse-selection-target">Word / Verse Selection Target</FieldLabel>
+            <FieldDescription id="word-verse-selection-description">
+              Where to open study tools when you select a word or verse.
+            </FieldDescription>
+            <Select
+              value={wordVerseSelectionTarget}
+              onValueChange={(value) => {
+                if (
+                  value === "sidebar" ||
+                  value === "new-tab" ||
+                  value === "new-panel" ||
+                  value === "targeted-panel"
+                ) {
+                  onWordVerseSelectionTargetChange(value);
+                }
+              }}
+            >
+              <SelectTrigger id="word-verse-selection-target" aria-describedby="word-verse-selection-description" className="w-full">
+                <SelectValue>{wordVerseSelectionTargetLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="sidebar">Sidebar</SelectItem>
+                  <SelectItem value="new-tab">New Tab</SelectItem>
+                  <SelectItem value="new-panel">New Panel</SelectItem>
+                  <SelectItem value="targeted-panel">Targeted Panel</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
+          {([
+            ["notes-link-target", "Notes Link Target", "Where to open Bible passages linked in your notes.", notesLinkOpenTarget, onNotesLinkOpenTargetChange],
+            ["search-result-target", "Search Result Target", "Where to open a passage you select in search results.", searchResultOpenTarget, onSearchResultOpenTargetChange],
+            ["bookmark-target", "Bookmark Target", "Where to open a bookmarked chapter or passage.", bookmarkOpenTarget, onBookmarkOpenTargetChange],
+            ["reference-link-target", "Reference Link Target", "Where to open Bible passages from study tools such as the concordance.", referenceLinkOpenTarget, onReferenceLinkOpenTargetChange],
+            ["quiz-reference-target", "Quiz Reference Target", "Where to open Bible passages from quiz hints, answers, and reviews.", quizReferenceOpenTarget, onQuizReferenceOpenTargetChange],
+          ] as const).map(([id, label, description, value, onChange]) => (
+            <Field key={id} className="border-t pt-3">
+              <FieldLabel htmlFor={id}>{label}</FieldLabel>
+              <FieldDescription id={`${id}-description`}>{description}</FieldDescription>
+              <Select value={value} onValueChange={next => {
+                if (next === "new-tab" || next === "new-panel" || next === "targeted-panel") onChange(next);
+              }}>
+                <SelectTrigger id={id} aria-describedby={`${id}-description`} className="w-full">
+                  <SelectValue>{VISUAL_TARGET_LABELS[value]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="new-tab">New Tab</SelectItem>
+                    <SelectItem value="new-panel">New Panel</SelectItem>
+                    <SelectItem value="targeted-panel">Targeted Panel</SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          ))}
+          {([
+            ["genealogy", "Genealogy", genealogyOpenTarget, onGenealogyOpenTargetChange],
+            ["maps", "Maps", mapsOpenTarget, onMapsOpenTargetChange],
+            ["timeline", "Timeline", timelineOpenTarget, onTimelineOpenTargetChange],
+          ] as const).map(([id, label, value, onChange]) => (
+            <Field key={id} className="border-t pt-3">
+              <FieldLabel htmlFor={`${id}-target`}>{label} Target</FieldLabel>
+              <FieldDescription id={`${id}-target-description`}>Where to open the {label.toLowerCase()} viewer.</FieldDescription>
+              <Select value={value} onValueChange={next => {
+                if (next === "dialog" || next === "new-panel" || next === "new-tab" || next === "targeted-panel") onChange(next);
+              }}>
+                <SelectTrigger id={`${id}-target`} aria-describedby={`${id}-target-description`} className="w-full">
+                  <SelectValue>{VISUAL_TARGET_LABELS[value]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {Object.entries(VISUAL_TARGET_LABELS).map(([target, title]) => <SelectItem key={target} value={target}>{title}</SelectItem>)}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          ))}
         </div>
       </TabsContent>
       <TabsContent
