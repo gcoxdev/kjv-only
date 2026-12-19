@@ -77,6 +77,7 @@ test("offline storage protection is requested only after clicking", async ({ pag
   })
   await page.goto("/")
   await openMenu(page, "Download")
+  await page.getByRole("tab", { name: "Storage", exact: true }).click()
   await expect(page.getByRole("button", { name: "Protect Offline Data", exact: true })).toBeVisible()
   expect(await page.evaluate(() => navigator.storage.persisted())).toBe(false)
   await page.getByRole("button", { name: "Protect Offline Data", exact: true }).click()
@@ -98,6 +99,7 @@ for (const mode of ["declined", "unsupported", "error"] as const) {
     }, mode)
     await page.goto("/")
     await openMenu(page, "Download")
+    await page.getByRole("tab", { name: "Storage", exact: true }).click()
     if (mode === "unsupported") {
       await expect(page.getByText("This browser does not offer storage protection here.", { exact: false })).toBeVisible()
       await expect(page.getByRole("button", { name: "Protect Offline Data", exact: true })).toHaveCount(0)

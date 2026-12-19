@@ -337,6 +337,7 @@ test("downloads, uses, and clears the core offline package", async ({
     timeout: 240_000,
   })
 
+  await coreCard.getByText("Manage files", { exact: true }).click()
   await coreCard.getByRole("button", { name: "Refresh Bundle", exact: true }).click()
   await expect(coreCard.getByText("Up to date", { exact: false })).toBeVisible({ timeout: 240_000 })
 
@@ -429,6 +430,7 @@ test("downloads, uses, and clears the core offline package", async ({
   const refreshedCoreCard = page
     .getByText("Core Bible Data", { exact: true }).filter({ visible: true })
     .locator('xpath=ancestor::*[@data-slot="card"][1]')
+  await refreshedCoreCard.getByText("Manage files", { exact: true }).click()
   await refreshedCoreCard.getByRole("button", { name: "Clear Bundle" }).click()
   await expect(refreshedCoreCard.getByRole("button", { name: "Download Core Bible Data", exact: true })).toBeEnabled({ timeout: 180_000 })
   await expect(refreshedCoreCard.getByText("Not downloaded", { exact: true })).toBeVisible()

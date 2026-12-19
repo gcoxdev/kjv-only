@@ -471,8 +471,12 @@ export function dismissWaitingServiceWorker() {
   updateSnapshot({ notificationDismissed: true })
 }
 
+export function getWaitingServiceWorker() {
+  return currentRegistration?.waiting ?? waitingWorker
+}
+
 export function activateWaitingServiceWorker() {
-  const worker = currentRegistration?.waiting ?? waitingWorker
+  const worker = getWaitingServiceWorker()
   if (!worker) {
     updateSnapshot({ error: "No application update is waiting to install." })
     return false

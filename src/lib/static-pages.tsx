@@ -24,7 +24,7 @@ export type StaticPageDefinition = {
   menuLabel: string;
   icon: LucideIcon;
   content: {
-    eyebrow: string;
+    eyebrow?: string;
     heading: string;
     paragraphs: string[];
     links?: Array<{
@@ -161,11 +161,9 @@ export const STATIC_PAGES: StaticPageDefinition[] = [
     menuLabel: "Download",
     icon: DownloadIcon,
     content: {
-      eyebrow: "Offline Access",
       heading: "Download",
       paragraphs: [
-        "This page will centralize downloadable app packages, data bundles, audio sets, and supporting study materials.",
-        "It should later distinguish by platform and provide versioned release notes or checksums.",
+        "Save the Bible, maps, and audio for offline use, see what’s new, and manage storage.",
       ],
     },
   },

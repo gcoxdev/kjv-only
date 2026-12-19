@@ -1,0 +1,30 @@
+[
+  {
+    "id": "download-and-updates",
+    "date": "2026-12-19",
+    "title": "See what’s new before you update",
+    "changes": [
+      "Choose Details in the update notice to read what’s changing before you reload.",
+      "Find offline downloads, recent updates, and storage settings in separate tabs on the Download page."
+    ]
+  },
+  {
+    "id": "quiz-references",
+    "date": "2026-12-19",
+    "title": "Look up a verse without losing your place",
+    "changes": [
+      "Quiz passages open in a new tab by default. You can change this under Settings → Targeting.",
+      "On a phone, use Return to quiz to pick up at the same question. On larger screens, your sidebar quiz stays open beside the passage.",
+      "Use Resume quiz in a chapter you’ve marked as read to finish an interrupted quiz."
+    ]
+  },
+  {
+    "id": "study-reference-corrections",
+    "date": "2026-12-13",
+    "title": "Clearer family trees and word studies",
+    "changes": [
+      "Duplicate profiles in the genealogy were combined, and several family connections and verse links were corrected.",
+      "The Bible Word-Book now links related entries across both editions and back to the verses they explain."
+    ]
+  }
+]

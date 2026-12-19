@@ -43,6 +43,12 @@ npm run build
 npm run preview
 ```
 
+## Update notes
+
+For each release with reader-facing changes, add an entry at the top of [app-updates.json](src/data/app-updates.json) before building. Give it a unique, permanent ID, the release date, a short title, and a few plain-language changes. Keep earlier entries so readers can review the history in **Download → Updates**.
+
+The update notice compares the installed and waiting versions by entry ID. **Details** includes any releases the reader skipped and works offline once the update is ready.
+
 ## Checks
 
 ```bash

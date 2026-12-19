@@ -1,5 +1,6 @@
 const workerUrl = new URL(self.location.href)
 const BUILD_CACHE_NAME = null // Replaced by the production build.
+const BUILD_RELEASE_NOTES = null // Replaced by the production build.
 const APP_CACHE = BUILD_CACHE_NAME || workerUrl.searchParams.get("cacheName")
 const DOWNLOAD_CACHE = "kjv-only-downloads-v1"
 const NETWORK_TIMEOUT_MS = 3500
@@ -202,6 +203,11 @@ self.addEventListener("install", (event) => {
 })
 
 self.addEventListener("message", (event) => {
+  // A waiting worker can describe its own update before activation, even offline.
+  if (event.data?.type === "KJV_ONLY_RELEASE_NOTES") {
+    event.ports?.[0]?.postMessage(BUILD_RELEASE_NOTES)
+    return
+  }
   if (
     !event.data ||
     typeof event.data !== "object" ||

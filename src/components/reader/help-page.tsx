@@ -160,25 +160,25 @@ const HELP_SECTIONS: HelpSection[] = [
       {
         label: "How to install the app",
         body:
-          "Open the Download page and use Install App if your browser exposes that option. On some browsers, especially mobile browsers, installation may also be available from the browser menu.",
+          "Go to Download → Offline. Choose Install App if available or open the installation tips for your device.",
         keywords: ["install app", "pwa", "add to home screen"],
       },
       {
         label: "How to download content for offline use",
         body:
-          "While online, open Download and cache the bundle you need: Core Bible Data, Maps, Old Testament Audio, or New Testament Audio. Core includes the production app shell, Bible and study data, and book icons. Installing the app does not automatically download these optional offline bundles.",
+          "While online, go to Download → Offline. Choose Download for Core Bible Data, Maps, Old Testament Audio, or New Testament Audio. Installing the app and saving these files are separate steps.",
         keywords: ["offline", "download bundle", "cache"],
       },
       {
         label: "How to apply an app update",
         body:
-          "When a complete new version is ready, a notice appears with Details, Later, and Update Now. Later keeps the current version running. Update Now activates the cached version and reloads every open KJV Only tab once so all tabs use matching files.",
+          "When you see an update notice, choose Details to read what’s new. Later keeps your place and hides the notice. Update Now reloads every open KJV Only tab. To return to the update, open Download → Updates.",
         keywords: ["app update", "update now", "later", "new version", "reload tabs"],
       },
       {
         label: "How to repair the offline app cache",
         body:
-          "While online, open Download > App Updates and Recovery, export notes and bookmarks if needed, then choose Repair App Cache. Repair removes only KJV Only's service worker and app-owned caches, reloads the app, and requires offline bundles to be downloaded again.",
+          "While online, go to Download → Storage → Troubleshooting. Export your notes and bookmarks as a backup, then choose Repair App Cache.",
         keywords: ["repair app cache", "recovery", "service worker", "offline error", "reset cache"],
       },
       {
@@ -742,31 +742,31 @@ const HELP_SECTIONS: HelpSection[] = [
       {
         label: "How to install the app",
         body:
-          "Use Download > Install App when the browser exposes an install prompt. If it says Prompt unavailable, use the browser menu's Install app or Add to Home screen action when available. Installation is optional and is separate from downloading offline content.",
+          "Go to Download → Offline and choose Install App if available. On iPhone or iPad, use Share in Safari and choose Add to Home Screen. Other browsers may offer Install app or Add to Home screen in the menu.",
         keywords: ["install app", "pwa", "browser install"],
       },
       {
         label: "How app updates work",
         body:
-          "An update is offered only after the new production shell has been cached completely. Choosing Later leaves the active session alone; choosing Update Now activates the waiting version and reloads all open KJV Only tabs once. Download > App Updates and Recovery can also check manually and show active, configured, and waiting cache versions.",
+          "Choose Details in the update notice to see what’s changing, including any updates you skipped. Later hides the notice. Update Now reloads all open KJV Only tabs. Go to Download → Updates to check manually, finish updating, or read the update history.",
         keywords: ["app update", "update notice", "waiting version", "cache version", "check for updates"],
       },
       {
         label: "How to tell whether a download is complete and current",
         body:
-          "Each bundle reports Not downloaded, Partially cached, or Fully cached, together with file and size information. Fully cached describes file availability, not whether the content is the latest version. Read the freshness message separately: Up to date, Update available, Download incomplete, Matches last known version, or Freshness unknown. Last verified download records a completed download check, not every app launch. Refresh Bundle downloads the bundle again; Check for Missing Files fills gaps.",
+          "Fully cached describes file availability. Check for Bundle Updates tells you whether your downloads are current. Open Manage files to see the file count and last verified download. If freshness is unknown, use Refresh Bundle while online to verify every file.",
         keywords: ["download status", "Fully cached", "freshness", "Update available", "Last verified download", "missing files"],
       },
       {
         label: "How to refresh or clear offline bundles",
         body:
-          "On the Download page, Refresh Bundle re-downloads a bundle, Check for Missing Files fills only gaps, and Clear Bundle removes that specific resource group to free storage.",
+          "In Download → Offline, open Manage files for the download you want. Refresh Bundle replaces and verifies all its files. Clear Bundle removes them to free up space.",
         keywords: ["refresh bundle", "clear bundle", "missing files"],
       },
       {
         label: "How to tell what is available offline",
         body:
-          "The Download page shows bundle status, cached file counts, sizes, and storage estimates so you can see what has been downloaded and what still needs to be cached. Protect Offline Data requests protection from automatic browser cleanup. The browser may decline or not support the request; clearing site data yourself still removes saved data.",
+          "Download → Offline shows what you’ve saved and the size of each download. The Storage tab shows browser storage use. Protect Offline Data asks the browser to keep your downloads when space runs low. Clearing site data yourself will still remove them.",
         keywords: ["offline status", "cached files", "storage"],
       },
       {
@@ -778,13 +778,13 @@ const HELP_SECTIONS: HelpSection[] = [
       {
         label: "What to do when offline content is missing",
         body:
-          "Reconnect first. Use Check for Missing Files on the affected bundle to fill gaps, or Refresh Bundle to replace its cached files. If the shell itself is inconsistent after an update, use Refresh Core Files; reserve Repair App Cache for recovery after exporting local notes and bookmarks.",
+          "Reconnect first. In Download → Offline, choose Download to fill gaps or open Manage files and choose Refresh Bundle. If the app still looks wrong, go to Storage → Troubleshooting and try Refresh Core Files. Export your notes and bookmarks before trying Repair App Cache.",
         keywords: ["offline missing", "failed to fetch", "white screen", "missing files", "refresh core", "repair cache"],
       },
       {
         label: "What Repair App Cache removes",
         body:
-          "Repair is available only while online. It unregisters only this app's same-origin service worker and deletes only caches whose names begin with the KJV Only cache prefix. It does not target notes or bookmarks, but it does remove downloaded Core, Maps, and Audio bundles, which must then be downloaded again.",
+          "Repair App Cache removes the app files and reloads KJV Only online. Your notes, bookmarks, and downloaded Bible data, maps, and audio are kept.",
         keywords: ["repair cache", "what is removed", "notes safe", "bookmarks safe", "redownload bundles"],
       },
     ],

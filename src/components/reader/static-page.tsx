@@ -1,5 +1,4 @@
 import { DonatePage } from "@/components/reader/donate-page";
-import { DownloadPage } from "@/components/reader/download-page";
 import { HowToGetSavedPage } from "@/components/reader/how-to-get-saved-page";
 import { ResourcesPage } from "@/components/reader/resources-page";
 import { WelcomeHomePage } from "@/components/reader/welcome-home-page";
@@ -9,6 +8,11 @@ import type { ReadingContinuation } from "@/lib/reading-progress";
 import type { Book } from "@/types/bible";
 import type { StaticPageId } from "@/types/reader";
 import { lazy, Suspense, type ReactNode } from "react";
+
+const LazyDownloadPage = lazy(async () => {
+  const module = await import("@/components/reader/download-page");
+  return { default: module.DownloadPage };
+});
 
 const LazyHelpPage = lazy(async () => {
   const module = await import("@/components/reader/help-page");
@@ -67,11 +71,13 @@ export function StaticPage({
   }
 
   return (
-    <div className="h-full overflow-y-auto p-6">
+    <div className={page.id === "download" ? "h-full overflow-y-auto p-3 sm:p-6" : "h-full overflow-y-auto p-6"}>
       <div className="mx-auto flex max-w-3xl flex-col gap-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-          {page.content.eyebrow}
-        </p>
+        {page.content.eyebrow && (
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            {page.content.eyebrow}
+          </p>
+        )}
         <div className="flex items-center gap-3">
           <page.icon className="size-5 text-muted-foreground" />
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -133,14 +139,16 @@ export function StaticPage({
             />
           ) : null}
           {page.id === "download" ? (
-            <DownloadPage
-              books={books}
-              canInstallPwa={canInstallPwa}
-              isPwaInstalled={isPwaInstalled}
-              onInstallPwa={onInstallPwa}
-              onExportNotes={onExportNotes}
-              onExportBookmarks={onExportBookmarks}
-            />
+            <Suspense fallback={<p role="status">Loading downloads…</p>}>
+              <LazyDownloadPage
+                books={books}
+                canInstallPwa={canInstallPwa}
+                isPwaInstalled={isPwaInstalled}
+                onInstallPwa={onInstallPwa}
+                onExportNotes={onExportNotes}
+                onExportBookmarks={onExportBookmarks}
+              />
+            </Suspense>
           ) : null}
           {page.id === "help" ? (
             <Suspense

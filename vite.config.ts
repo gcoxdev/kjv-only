@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import appUpdates from "./src/data/app-updates.json" with { type: "json" }
 import { buildOfflineInventory, writeOfflineInventory } from "./scripts/lib/offline-inventory.ts"
 import path from "path"
 import { constants } from "node:fs"
@@ -6,7 +7,7 @@ import fs from "node:fs/promises"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import sirv from "sirv"
-import { defineConfig, type Connect, type Plugin } from "vite"
+import { defineConfig, type Connect, type Plugin, type ViteDevServer } from "vite"
 
 const RUNTIME_PUBLIC_ENTRIES = [
   "_headers",
@@ -126,43 +127,55 @@ function runtimePublicAssets(): Plugin {
     })
   }
 
-  function installDevelopmentManifestMiddleware(middlewares: Connect.Server) {
-    const offlineIconAssetsPromise = collectGeneratedAssetUrls(
+  function installDevelopmentManifestMiddleware(server: ViteDevServer) {
+    const shellManifest = collectGeneratedAssetUrls(
       path.join(publicDirectory, "icons"),
       publicDirectory,
-    ).then((urls) =>
-      urls.filter((url) => OFFLINE_ICON_ASSET_URL_PATTERN.test(url)).sort(),
-    )
+    ).then(urls => JSON.stringify({
+      schemaVersion: 1,
+      startupAssets: [],
+      assets: [],
+      offlineIconAssets: urls.filter(url => OFFLINE_ICON_ASSET_URL_PATTERN.test(url)).sort(),
+    }) + "\n")
 
-    let inventoryPromise: ReturnType<typeof buildOfflineInventory> | undefined
-    middlewares.use((request, response, next) => {
-      if (request.url?.split(/[?#]/, 1)[0] === "/offline-inventory.json") {
-        inventoryPromise ??= collectGeneratedAssetUrls(publicDirectory, publicDirectory)
-          .then((urls) => buildOfflineInventory(publicDirectory, urls.filter((url) => isAllowedRuntimeFile(url.slice(1)))))
+    async function developmentInventory() {
+      const urls = await collectGeneratedAssetUrls(publicDirectory, publicDirectory)
+      const inventory = await buildOfflineInventory(publicDirectory, urls.filter(url => isAllowedRuntimeFile(url.slice(1))))
+      // Vite serves these core files from memory, so walking public/ misses them.
+      const html = await fs.readFile(path.join(server.config.root, "index.html"), "utf8")
+      const generated = {
+        "/": await server.transformIndexHtml("/index.html", html, "/"),
+        "/index.html": await server.transformIndexHtml("/index.html", html, "/index.html"),
+        "/app-shell-assets.json": await shellManifest,
+      }
+      for (const [url, body] of Object.entries(generated)) {
+        inventory.assets[url] = {
+          bytes: Buffer.byteLength(body),
+          sha256: createHash("sha256").update(body).digest("hex"),
+        }
+      }
+      return inventory
+    }
+
+    let inventoryPromise: ReturnType<typeof developmentInventory> | undefined
+    server.middlewares.use((request, response, next) => {
+      const pathname = request.url?.split(/[?#]/, 1)[0]
+      if (pathname === "/offline-inventory.json") {
+        inventoryPromise ??= developmentInventory()
         void inventoryPromise.then((inventory) => {
           response.setHeader("content-type", "application/json")
           response.end(JSON.stringify(inventory))
         }).catch((error) => { inventoryPromise = undefined; next(error) })
         return
       }
-      if (request.url?.split(/[?#]/, 1)[0] !== "/app-shell-assets.json") {
+      if (pathname !== "/app-shell-assets.json") {
         next()
         return
       }
-      void offlineIconAssetsPromise
-        .then((offlineIconAssets) => {
-          response.statusCode = 200
-          response.setHeader("content-type", "application/json; charset=utf-8")
-          response.end(
-            `${JSON.stringify({
-              schemaVersion: 1,
-              startupAssets: [],
-              assets: [],
-              offlineIconAssets,
-            })}\n`,
-          )
-        })
-        .catch(next)
+      void shellManifest.then(manifest => {
+        response.setHeader("content-type", "application/json; charset=utf-8")
+        response.end(manifest)
+      }).catch(next)
     })
   }
 
@@ -281,18 +294,22 @@ function runtimePublicAssets(): Plugin {
     for (const file of ["sw.js", "theme-init.js", "manifest.webmanifest", "app-cache-config.js", ...(await collectGeneratedAssetUrls(path.join(outputDirectory, "icons"))).map(url => url.slice(1))]) {
       hash.update(await fs.readFile(path.join(outputDirectory, file)))
     }
+    const releaseNotes = JSON.stringify(appUpdates)
+    hash.update(releaseNotes)
     const cacheName = `kjv-only-cache-build-${hash.digest("hex").slice(0, 20)}`
     await fs.writeFile(path.join(outputDirectory, "app-cache-config.js"), `globalThis.KJV_ONLY_CACHE_CONFIG = Object.freeze(${JSON.stringify({ cachePrefix: "kjv-only-cache-", cacheName })});\n`)
     const workerPath = path.join(outputDirectory, "sw.js")
     const worker = await fs.readFile(workerPath, "utf8")
-    await fs.writeFile(workerPath, worker.replace("const BUILD_CACHE_NAME = null", `const BUILD_CACHE_NAME = ${JSON.stringify(cacheName)}`))
+    await fs.writeFile(workerPath, worker
+      .replace("const BUILD_CACHE_NAME = null", `const BUILD_CACHE_NAME = ${JSON.stringify(cacheName)}`)
+      .replace("const BUILD_RELEASE_NOTES = null", () => `const BUILD_RELEASE_NOTES = ${releaseNotes}`))
 
   }
 
   return {
     name: "runtime-public-assets",
     configureServer(server) {
-      installDevelopmentManifestMiddleware(server.middlewares)
+      installDevelopmentManifestMiddleware(server)
       installRuntimeAssetMiddleware(server.middlewares)
     },
     // Preview must serve the generated cache config and worker from dist.

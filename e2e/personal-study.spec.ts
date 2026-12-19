@@ -111,7 +111,9 @@ test('downloads display measured sizes and unknown freshness for existing caches
   await page.getByLabel('Open menu').click();
   await page.getByRole('menuitem', { name: 'Download', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Check for Bundle Updates', exact: true })).toBeVisible();
-  await expect(page.getByText('Freshness unknown', { exact: false })).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Refresh Bundle', exact: true })).toHaveCount(0);
+  for (const summary of await page.getByText('Manage files', { exact: true }).all()) await summary.click();
+  await expect(page.getByText('Freshness unknown', { exact: false }).filter({ visible: true })).toHaveCount(4);
   await expect(page.getByText('Last verified download: Not recorded', { exact: true })).toHaveCount(4);
   await expect(page.getByText('Size unavailable', { exact: true })).toHaveCount(0);
 });
@@ -127,11 +129,16 @@ test.describe('verified offline downloads', () => {
       [indexPath]: JSON.stringify([{ geojson_file: 'offline-test.geojson', translations: ['Test'], types: ['place'], verses: [], bounds: [[0, 0, 1, 1]] }]),
       [firstPath]: JSON.stringify({ type: 'FeatureCollection', features: [] }),
     };
-    await page.route('**/offline-inventory.json', (route) => route.fulfill({ json: {
-      schemaVersion: 1,
-      mapUrls: Object.keys(files),
-      assets: Object.fromEntries(Object.entries(files).map(([url, body]) => [url, { bytes: Buffer.byteLength(body), sha256: createHash('sha256').update(body).digest('hex') }])),
-    } }));
+    let sendInventory!: () => void;
+    const inventoryReady = new Promise<void>(resolve => { sendInventory = resolve; });
+    await page.route('**/offline-inventory.json', async (route) => {
+      await inventoryReady;
+      return route.fulfill({ json: {
+        schemaVersion: 1,
+        mapUrls: Object.keys(files),
+        assets: Object.fromEntries(Object.entries(files).map(([url, body]) => [url, { bytes: Buffer.byteLength(body), sha256: createHash('sha256').update(body).digest('hex') }])),
+      } });
+    });
     await page.route('**/maps/**', (route) => {
       const body = files[new URL(route.request().url()).pathname];
       return body ? route.fulfill({ contentType: 'application/json', body }) : route.continue();
@@ -140,6 +147,10 @@ test.describe('verified offline downloads', () => {
     await page.getByLabel('Open menu').click();
     await page.getByRole('menuitem', { name: 'Download', exact: true }).click();
     const maps = page.getByText('Maps', { exact: true }).locator('xpath=ancestor::*[@data-slot="card"][1]');
+    await maps.getByText('Manage files', { exact: true }).click();
+    await expect(maps.getByText('0/2', { exact: true })).toBeVisible();
+    await expect(maps.getByRole('button', { name: 'Refresh Bundle', exact: true })).toBeDisabled();
+    sendInventory();
     await expect(maps.getByText('Size unavailable', { exact: true })).toHaveCount(0);
     await maps.getByRole('button', { name: 'Refresh Bundle', exact: true }).click();
     await expect(maps.getByText('Up to date', { exact: false })).toBeVisible();
@@ -158,6 +169,7 @@ test.describe('verified offline downloads', () => {
     await expect(maps.getByText('Up to date', { exact: false })).toBeVisible();
     await page.reload();
     await expect(maps.getByText('Up to date', { exact: false })).toBeVisible();
+    await maps.getByText('Manage files', { exact: true }).click();
     await maps.getByRole('button', { name: 'Clear Bundle', exact: true }).click();
     await expect(maps.getByText('0/3', { exact: true })).toBeVisible();
     await expect(maps.getByText('Last verified download: Not recorded', { exact: true })).toBeVisible();
@@ -209,4 +221,37 @@ test('bookmark labels and locations edit independently, with shadcn folder choic
   expect((await savedBookmark()).folder).toBe('Sermons');
   await page.getByRole('button', { name: /^Love study Location: John 3:16/ }).click();
   await expect(page.getByRole('region', { name: 'John 3 panel', exact: true }).filter({ visible: true }).first()).toBeVisible();
+});
+
+test('Download separates offline files, update history, and storage tools on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  await page.getByLabel('Open menu').click();
+  await page.getByRole('menuitem', { name: 'Download', exact: true }).click();
+  const tabs = page.getByRole('tablist', { name: 'Download sections' });
+  await expect(tabs.getByRole('tab', { selected: true })).toHaveText('Offline');
+  await expect(page.getByRole('button', { name: 'Download Maps' })).toBeVisible();
+  await expect(page.getByText('Technical details', { exact: true })).toBeHidden();
+  for (const section of ['Offline', 'Updates', 'Storage']) {
+    await tabs.getByRole('tab', { name: section }).click();
+    const panel = page.getByRole('tabpanel', { name: section, exact: true });
+    await expect(panel).toBeVisible();
+    if (section === 'Updates') {
+      await expect(panel.getByRole('heading', { name: 'Update history' })).toBeVisible();
+      await expect(panel.getByRole('heading', { level: 3 }).first()).toBeVisible();
+      await expect(panel.getByRole('button', { name: 'Check for Updates' })).toBeVisible();
+    }
+    if (section === 'Storage') {
+      await expect(panel.getByRole('button', { name: 'Repair App Cache' })).toBeHidden();
+      await panel.getByText('Technical details').click();
+      await expect(panel.getByText('Worker state')).toBeVisible();
+      await panel.getByText('Troubleshooting').click();
+      await expect(panel.getByRole('button', { name: 'Export Notes' })).toBeVisible();
+      await expect(panel.getByRole('button', { name: 'Repair App Cache' })).toBeVisible();
+    }
+    expect(await panel.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= window.innerWidth && element.scrollWidth <= element.clientWidth;
+    })).toBe(true);
+  }
 });

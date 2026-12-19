@@ -17,13 +17,15 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import {
   Progress,
   ProgressLabel,
 } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePwaLifecycle } from "@/hooks/use-pwa-lifecycle";
+import { PwaUpdatesPanel } from "@/components/reader/pwa-updates-panel";
 import { PwaRecoveryPanel } from "@/components/reader/pwa-recovery-panel";
 import { StorageProtectionControl } from "@/components/reader/storage-protection";
 import {
@@ -90,7 +92,34 @@ function bundleStatusLabel(status: BundleStatus) {
   return "Partially cached";
 }
 
-export function DownloadPage({
+export function DownloadPage(props: DownloadPageProps) {
+  const { status: appStatus } = usePwaLifecycle();
+  // Details needs no inventory requests. Once opened, keep downloads running across tabs.
+  const [libraryOpened, setLibraryOpened] = useState(!appStatus.updateAvailable);
+
+  return (
+    <Tabs
+      defaultValue={appStatus.updateAvailable ? "updates" : "offline"}
+      onValueChange={(value) => {
+        if (value !== "updates") setLibraryOpened(true);
+      }}
+      className="@container min-w-0 gap-4 leading-normal text-foreground"
+    >
+      <TabsList aria-label="Download sections" className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-10">
+        <TabsTrigger value="offline">Offline</TabsTrigger>
+        <TabsTrigger value="updates">Updates</TabsTrigger>
+        <TabsTrigger value="storage">Storage</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="updates">
+        <PwaUpdatesPanel />
+      </TabsContent>
+      {libraryOpened && <OfflineLibrary {...props} />}
+    </Tabs>
+  );
+}
+
+function OfflineLibrary({
   books,
   canInstallPwa = false,
   isPwaInstalled = false,
@@ -101,7 +130,7 @@ export function DownloadPage({
   const [inventory, setInventory] = useState<OfflineInventory | null>(null);
   const [inventoryChecked, setInventoryChecked] = useState(false);
   const [inventoryError, setInventoryError] = useState<string | null>(null);
-  const [inventoryLoading, setInventoryLoading] = useState(false);
+  const [inventoryLoading, setInventoryLoading] = useState(true);
   const [bundleDetails, setBundleDetails] = useState<Record<string, { bytes: number; version: string } | null>>({});
   const [receipts, setReceipts] = useState<Record<string, BundleReceipt | null>>(() => Object.fromEntries(['core', 'maps', 'audio-ot', 'audio-nt'].map((id) => [id, readBundleReceipt(id)])));
   const [cacheError, setCacheError] = useState<string | null>(null);
@@ -158,7 +187,7 @@ export function DownloadPage({
           return;
         }
         setCoreUrls([]);
-        setCorePreparationError("Could not prepare the production app shell.");
+        setCorePreparationError("Could not prepare the Bible download. Reload this page to try again.");
       });
 
     return () => {
@@ -190,7 +219,7 @@ export function DownloadPage({
         id: "core",
         title: "Core Bible Data",
         description:
-          "Bible text, summaries, quiz questions, concordance, cross references, dictionaries, genealogy, and the app shell needed for offline study.",
+          "Bible text, study tools, and chapter quizzes.",
         icon: HardDriveDownloadIcon,
         urls: coreUrls
           ? [
@@ -206,7 +235,7 @@ export function DownloadPage({
         id: "maps",
         title: "Maps",
         description:
-          "Map index plus referenced GeoJSON geometry for offline place and geography lookup.",
+          "Explore places mentioned in the Bible.",
         icon: MapIcon,
         urls: inventory?.mapUrls ?? mapUrls ?? [],
         preparationError: inventory?.mapUrls ? null : mapPreparationError,
@@ -214,14 +243,14 @@ export function DownloadPage({
       {
         id: "audio-ot",
         title: "Old Testament Audio",
-        description: "All Old Testament chapter audio files for offline playback.",
+        description: "Listen to Genesis through Malachi.",
         icon: AudioLinesIcon,
         urls: buildAudioUrls(books, "old"),
       },
       {
         id: "audio-nt",
         title: "New Testament Audio",
-        description: "All New Testament chapter audio files for offline playback.",
+        description: "Listen to Matthew through Revelation.",
         icon: AudioLinesIcon,
         urls: buildAudioUrls(books, "new"),
       },
@@ -393,231 +422,139 @@ export function DownloadPage({
     await runBundleDownload(coreBundle, true);
   }, [coreBundle, runBundleDownload]);
 
+  const busy = inventoryLoading || activeBundleId !== null || clearingBundleId !== null;
+
   return (
-    <div className="flex flex-col gap-6">
-      <Card className="border-border/70 bg-card/70 shadow-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <DownloadIcon className="size-4 text-muted-foreground" />
-            Install the app on this device
-          </CardTitle>
-          <CardDescription>
-            Installing adds the app shell to this device. Bible data, maps, and audio are managed separately below.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              disabled={!canInstallPwa || isPwaInstalled}
-              onClick={() => {
-                void onInstallPwa?.();
-              }}
-            >
-              Install App
-            </Button>
-            <Badge variant="outline" className="font-normal">
-              {isPwaInstalled
-                ? "Installed"
-                : canInstallPwa
-                  ? "Ready to install"
-                  : "Prompt unavailable"}
-            </Badge>
+    <>
+      <TabsContent value="offline" className="space-y-4">
+        {isPwaInstalled ? (
+          <Badge variant="secondary">App installed on this device</Badge>
+        ) : canInstallPwa ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 p-3">
+            <p className="text-sm">Open KJV Only from your home screen.</p>
+            <Button onClick={() => void onInstallPwa?.()}>Install App</Button>
           </div>
-          <p className="text-xs leading-5 text-muted-foreground">
-              {isPwaInstalled
-                ? "Already installed on this device."
-                : canInstallPwa
-                  ? "Install is available in this browser."
-                  : "This browser has not exposed an install prompt for this session. On Android or Brave, use the browser menu and choose Install app or Add to Home screen."}
-          </p>
-        </CardContent>
-      </Card>
-
-      <PwaRecoveryPanel
-        canRefreshCore={
-          coreBundle !== null &&
-          coreBundle.urls.length > 0 &&
-          !coreBundle.preparationError &&
-          activeBundleId === null &&
-          clearingBundleId === null
-        }
-        isRefreshingCore={activeBundleId === "core"}
-        onRefreshCore={refreshCoreBundle}
-        onExportNotes={onExportNotes}
-        onExportBookmarks={onExportBookmarks}
-      />
-
-      <Card className="border-border/70 bg-card/70 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-base sm:text-lg">Offline Library</CardTitle>
-          <CardDescription>
-            Download only the bundles you want available without a network connection.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-3">
-          <div className="rounded-xl border border-border/70 bg-background/60 p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Browser Storage
+        ) : (
+          <details className="rounded-xl bg-muted/60 p-3">
+            <summary className="cursor-pointer font-medium">Install the app on this device</summary>
+            <p className="mt-2 text-muted-foreground">
+              On iPhone or iPad, open Safari, tap Share, then Add to Home Screen.
+              In other browsers, look for Install app or Add to Home screen in the menu.
+              Choose what to save offline below.
             </p>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          </details>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">Offline library</h2>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => { void reloadInventory(); void refreshBundleStatuses(); }}
+          >
+            <RotateCwIcon />
+            {inventoryLoading ? "Checking…" : "Check for Bundle Updates"}
+          </Button>
+        </div>
+        {inventoryError && <p role="status" className="text-muted-foreground">{inventoryError}</p>}
+        {cacheError && <p role="alert" className="text-destructive">{cacheError}</p>}
+
+        <div className="grid gap-4 @2xl:grid-cols-2">
+          {bundleDefinitions.map((bundle) => {
+            const status = bundleStatuses[bundle.id];
+            const percent = status.downloading ? bundleDownloadPercent(status) : bundleCachedPercent(status);
+            const Icon = bundle.icon;
+            const isReady = bundle.urls.length > 0 && !bundle.preparationError;
+            const detail = bundleDetails[bundle.id];
+            const receipt = receipts[bundle.id];
+            const isFullyCached = status.cached === status.total && status.total > 0;
+            const freshness = bundleFreshness(detail?.version, receipt, isFullyCached, inventoryChecked);
+
+            return (
+              <Card key={bundle.id}>
+                <CardContent className="flex flex-col gap-3">
+                  <div className="flex items-center gap-2">
+                    <Icon className="size-5 shrink-0 text-muted-foreground" />
+                    <CardTitle>{bundle.title}</CardTitle>
+                  </div>
+                  <CardDescription>{bundle.description}</CardDescription>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <Badge variant={isFullyCached ? "secondary" : "outline"}>
+                      {bundleStatusLabel(status)}
+                    </Badge>
+                    <span>{detail ? formatOfflineBytes(detail.bytes) : "Size unavailable"}</span>
+                    {freshness !== "Freshness unknown" && !status.downloading && (
+                      <span className="font-medium text-foreground">{freshness}</span>
+                    )}
+                  </div>
+                  {(status.downloading || (status.cached > 0 && !isFullyCached)) && (
+                    <Progress value={percent}>
+                      <ProgressLabel>{status.downloading ? "Downloading" : "Saved offline"}</ProgressLabel>
+                      <span className="ml-auto tabular-nums">{percent}%</span>
+                    </Progress>
+                  )}
+                  {(status.error || bundle.preparationError) && (
+                    <p role="alert" className="text-sm text-destructive">{status.error ?? bundle.preparationError}</p>
+                  )}
+                  <Button
+                    variant={isFullyCached ? "outline" : "default"}
+                    disabled={!isReady || busy}
+                    aria-label={isFullyCached ? "Check for Missing Files" : `Download ${bundle.title}`}
+                    onClick={() => void runBundleDownload(bundle)}
+                  >
+                    {!isFullyCached && <DownloadIcon />}
+                    {isFullyCached ? "Check for Missing Files" : "Download"}
+                  </Button>
+                  <details className="text-xs text-muted-foreground">
+                    <summary className="cursor-pointer py-1 font-medium text-foreground">Manage files</summary>
+                    <div className="mt-2 space-y-2">
+                      <p><span>{status.cached}/{status.total}</span> files saved offline</p>
+                      {freshness === "Freshness unknown" && <p>{freshness}</p>}
+                      <p>Last verified download: {receipt ? new Date(receipt.refreshedAt).toLocaleString() : "Not recorded"}</p>
+                      <p>Sizes are estimates. Refresh replaces and verifies every file. Clear removes this download from your device.</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" disabled={!isReady || busy}
+                          onClick={() => void runBundleDownload(bundle, true)}>
+                          <RotateCwIcon /> Refresh Bundle
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={!isReady || busy}
+                          onClick={() => void clearBundleCache(bundle)}>
+                          <Trash2Icon /> {clearingBundleId === bundle.id ? "Clearing…" : "Clear Bundle"}
+                        </Button>
+                      </div>
+                    </div>
+                  </details>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </TabsContent>
+
+      <TabsContent value="storage" className="space-y-4">
+        <Card>
+          <CardContent>
+            <CardTitle>Storage on this device</CardTitle>
+            <p className="mt-2 text-muted-foreground">
               {storageEstimate
-                ? `Using ${formatOfflineBytes(storageEstimate.usage)} of ${formatOfflineBytes(storageEstimate.quota)} available browser storage.`
-                : "Browser storage usage is not available in this environment."}
+                ? `${formatOfflineBytes(storageEstimate.usage)} used of ${formatOfflineBytes(storageEstimate.quota)} available to this site.`
+                : "Your browser doesn’t report how much space is available."}
+            </p>
+            <p className="text-muted-foreground">
+              {totalCachedFiles} of {totalBundleFiles} files saved offline. To free up space, open Offline and choose Manage files.
             </p>
             <StorageProtectionControl />
-          </div>
-          <div className="rounded-xl border border-border/70 bg-background/60 p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Cached Files
-            </p>
-            <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-              {totalCachedFiles}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              of {totalBundleFiles} known files currently cached
-            </p>
-          </div>
-          <div className="rounded-xl border border-border/70 bg-background/60 p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Bundle Actions
-            </p>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Use download for first-time caching, check for missing files to fill gaps, refresh to replace cached files, and clear to free space.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" disabled={inventoryLoading || activeBundleId !== null || clearingBundleId !== null} onClick={() => { void reloadInventory(); void refreshBundleStatuses(); }}> {inventoryLoading ? 'Checking bundle information…' : 'Check for Bundle Updates'} </Button>
-        <p className="text-xs text-muted-foreground">Sizes reflect uncompressed bundle files. Browser storage use and network transfer sizes can differ.</p>
-        {inventoryError && <p role="status" className="text-sm text-muted-foreground">{inventoryError}</p>}
-        {cacheError && <p role="alert" className="text-sm text-destructive">{cacheError}</p>}
-      </div>
-      <div className="grid gap-4">
-        {bundleDefinitions.map((bundle) => {
-          const status = bundleStatuses[bundle.id];
-          const percent = bundleCachedPercent(status);
-          const downloadPercent = bundleDownloadPercent(status);
-          const Icon = bundle.icon;
-          const isReady = bundle.urls.length > 0 && !bundle.preparationError;
-          const statusLabel = bundleStatusLabel(status);
-          const detail = bundleDetails[bundle.id];
-          const receipt = receipts[bundle.id];
-          const isFullyCached = status.cached === status.total && status.total > 0;
-
-          return (
-            <Card key={bundle.id} className="border-border/70 bg-card/70 shadow-sm">
-              <CardHeader className="gap-3">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex flex-col gap-2">
-                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-                      <Icon className="size-4 text-muted-foreground" />
-                      {bundle.title}
-                    </CardTitle>
-                    <CardDescription>{bundle.description}</CardDescription>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={isFullyCached ? "default" : "outline"}>
-                      {statusLabel}
-                    </Badge>
-                    <Badge variant="outline" className="font-normal">
-                      {detail ? formatOfflineBytes(detail.bytes) : "Size unavailable"}
-                    </Badge>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <div className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
-                  <div className="rounded-lg border border-border/60 bg-background/50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Cached
-                    </p>
-                    <p className="mt-1 text-lg font-semibold text-foreground">
-                      {status.cached}/{status.total}
-                    </p>
-                    <p className="text-xs">files available offline</p>
-                  </div>
-                  <div className="rounded-lg border border-border/60 bg-background/50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Current State
-                    </p>
-                    <p className="mt-1 text-lg font-semibold text-foreground">
-                      {status.downloading ? `${downloadPercent}%` : `${percent}%`}
-                    </p>
-                    <p className="text-xs">
-                      {status.downloading ? "download progress" : "cache coverage"}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-border/60 bg-background/50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      Bundle Version
-                    </p>
-                    <p className="mt-1 text-sm leading-6">
-                      {bundleFreshness(detail?.version, receipt, isFullyCached, inventoryChecked)}
-                      <span className="block text-xs">Last verified download: {receipt ? new Date(receipt.refreshedAt).toLocaleString() : 'Not recorded'}</span>
-                      <span className="block text-xs">Refresh Bundle verifies and replaces every file. Checking missing files only fills gaps.</span>
-                    </p>
-                  </div>
-                </div>
-                <Progress value={status.downloading ? downloadPercent : percent}>
-                  <ProgressLabel>
-                    {status.downloading ? "Downloading" : "Cached"}
-                  </ProgressLabel>
-                  <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-                    {status.downloading ? `${downloadPercent}%` : `${percent}%`}
-                  </span>
-                </Progress>
-                {status.error || bundle.preparationError ? (
-                  <p className="text-xs text-destructive">
-                    {status.error ?? bundle.preparationError}
-                  </p>
-                ) : null}
-                {!isReady && !bundle.preparationError ? (
-                  <p className="text-xs text-muted-foreground">Preparing asset list…</p>
-                ) : null}
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button
-                    type="button"
-                    variant={isFullyCached ? "outline" : "default"}
-                    disabled={!isReady || activeBundleId !== null || clearingBundleId !== null}
-                    onClick={() => {
-                      void runBundleDownload(bundle, false);
-                    }}
-                  >
-                    {isFullyCached
-                      ? "Check for Missing Files"
-                      : `Download ${bundle.title}`}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!isReady || activeBundleId !== null || clearingBundleId !== null}
-                    onClick={() => {
-                      void runBundleDownload(bundle, true);
-                    }}
-                  >
-                    <RotateCwIcon />
-                    Refresh Bundle
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!isReady || activeBundleId !== null || clearingBundleId !== null}
-                    onClick={() => {
-                      void clearBundleCache(bundle);
-                    }}
-                  >
-                    <Trash2Icon />
-                    {clearingBundleId === bundle.id ? "Clearing..." : "Clear Bundle"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-    </div>
+          </CardContent>
+        </Card>
+        <PwaRecoveryPanel
+          canRefreshCore={!!coreBundle?.urls.length && !coreBundle.preparationError && !busy}
+          isRefreshingCore={activeBundleId === "core"}
+          onRefreshCore={refreshCoreBundle}
+          onExportNotes={onExportNotes}
+          onExportBookmarks={onExportBookmarks}
+        />
+      </TabsContent>
+    </>
   );
 }

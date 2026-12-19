@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { readFileSync } from "node:fs"
+import appUpdates from "../src/data/app-updates.json" with { type: "json" }
 
 const ISOLATION_TEST_URL = "/icons/app-icon.svg?cache-isolation-test=1"
 const APP_CACHE = readFileSync(
@@ -272,17 +273,48 @@ test("offers a controlled update and reloads only after confirmation", async ({
     page.getByText("A new version is ready.", { exact: true }),
   ).toBeVisible({ timeout: 30_000 })
   const updateNotice = page.getByRole("region", { name: "Application update" })
-  await page.getByRole("button", { name: "Details", exact: true }).click()
-  await expect(
-    page.getByRole("heading", { name: "Download", exact: true }),
-  ).toBeVisible()
+  for (const width of [1280, 768, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect.poll(() => updateNotice.evaluate(notice => {
+      const message = notice.querySelector("p")!.getBoundingClientRect()
+      const buttons = Array.from(notice.querySelectorAll("button"), button => button.getBoundingClientRect())
+      return buttons.length === 3 && buttons.every(button =>
+        button.top > message.bottom && button.top === buttons[0].top &&
+        button.left >= 0 && button.right <= window.innerWidth,
+      )
+    })).toBe(true)
+  }
 
-  const recoveryCard = page
-    .getByText("App Updates and Recovery", { exact: true })
-    .locator('xpath=ancestor::*[@data-slot="card"][1]')
-  await expect(recoveryCard.getByText("Update ready", { exact: true })).toBeVisible()
+  // Simulate a reader two releases behind while the actual waiting worker supplies this build's notes.
+  await page.evaluate(previous => {
+    const controller = navigator.serviceWorker.controller!
+    const postMessage = controller.postMessage.bind(controller)
+    controller.postMessage = (message, options) => {
+      if (message.type === "KJV_ONLY_RELEASE_NOTES" && Array.isArray(options)) {
+        (options[0] as MessagePort).postMessage(previous)
+        return
+      }
+      Reflect.apply(postMessage, controller, [message, options])
+    }
+  }, appUpdates.slice(2))
+  await context.setOffline(true)
+  await updateNotice.getByRole("button", { name: "Details", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Download", exact: true })).toBeVisible()
+  const updates = page.getByRole("tabpanel", { name: "Updates", exact: true })
+  await expect(updates.getByText("Update ready", { exact: true })).toBeVisible()
+  const upcoming = updates.getByRole("region", { name: "What’s in this update" })
+  await expect(upcoming.getByRole("heading", { level: 3 })).toHaveText(appUpdates.slice(0, 2).map(entry => entry.title))
+  const history = updates.getByRole("region", { name: "Update history" })
+  await expect(history.getByRole("heading", { level: 3 })).toHaveText(appUpdates.slice(2).map(entry => entry.title))
+  await context.setOffline(false)
+  await page.setViewportSize({ width: 1280, height: 800 })
   await updateNotice.getByRole("button", { name: "Later", exact: true }).click()
   await expect(updateNotice).toHaveCount(0)
+  const tabs = page.getByRole("tablist", { name: "Download sections" })
+  await tabs.getByRole("tab", { name: "Offline" }).click()
+  await expect(page.getByRole("heading", { name: "Offline library" })).toBeVisible()
+  await tabs.getByRole("tab", { name: "Updates" }).click()
+  await expect(upcoming.getByRole("heading", { level: 3 })).toHaveCount(2)
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -307,8 +339,7 @@ test("offers a controlled update and reloads only after confirmation", async ({
   await Promise.all([
     page.waitForEvent("load"),
     secondPage.waitForEvent("load"),
-    recoveryCard
-      .getByRole("button", { name: "Update and Reload", exact: true })
+    updates.getByRole("button", { name: "Update and Reload", exact: true })
       .click(),
   ])
   await expect(page.getByRole("button", { name: "Genesis 1", exact: true })).toBeVisible()
