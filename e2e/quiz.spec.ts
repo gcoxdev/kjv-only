@@ -205,7 +205,8 @@ test('panel Home opens Quiz, answers persist across reload, and navigation resto
 
 for(const width of [390,1280]) test(`sidebar quiz, interactive controls, evidence and progress at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});await page.goto('/#tab=0&tabs=h&layout=Genesis%201:GEN.1');
-  if(width<768)await page.getByRole('button',{name:'Toggle Sidebar',exact:true}).click();
+  const mobile = width < 768;
+  if (mobile) await page.getByRole('button',{name:'Toggle Sidebar',exact:true}).click();
   const sidebar=page.getByRole('region',{name:'Study sidebar',exact:true});
   await sidebar.getByRole('button',{name:'Quiz',exact:true}).click();
   const quiz=sidebar.getByRole('region',{name:'Bible quiz',exact:true});
@@ -225,10 +226,18 @@ for(const width of [390,1280]) test(`sidebar quiz, interactive controls, evidenc
       const preview = page.locator('[data-slot=popover-content]');
       await expect(preview).toContainText(reference.verses[0].text);
       await preview.getByRole('button', {name:'Open', exact:true}).click();
+      await expect(page).toHaveURL(/#tab=1&/);
+      const passage = page.getByRole('region', {name:`${reference.book} ${reference.chapter} panel`, exact:true});
+      await expect(passage.locator(`.verse-reference-highlight[data-verse-number="${reference.verses[0].number}"]`)).toBeInViewport();
       const back = page.getByRole('button', {name:/^Return to quiz/});
-      await expect(back).toBeInViewport();
-      await expect(quiz).not.toBeVisible();
-      await back.click();
+      if (mobile) {
+        await expect(back).toBeInViewport();
+        await expect(quiz).not.toBeVisible();
+        await back.click();
+      } else {
+        await expect(quiz).toBeInViewport();
+        await expect(back).toHaveCount(0);
+      }
       await expect(quiz.getByRole('heading', {name:question.prompt, exact:true})).toBeVisible();
       await expect(quiz.getByRole('region', {name:'Answer feedback'})).toBeVisible();
     }
