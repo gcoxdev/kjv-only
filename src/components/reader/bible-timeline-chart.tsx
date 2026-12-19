@@ -4,6 +4,7 @@ import moment, { type MomentInput } from "moment";
 import { Timeline } from "vis-timeline/peer";
 import type { DataItem, TimelineOptions } from "vis-timeline";
 import "vis-timeline/styles/vis-timeline-graph2d.css";
+import "./bible-timeline-chart.css";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MaximizeIcon, MinimizeIcon, ScanIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
