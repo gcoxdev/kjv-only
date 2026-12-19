@@ -372,68 +372,28 @@ test("upgrades and reads only application-owned caches", async ({ page, context 
   await page.goto("/")
   await expect(page.getByRole("button", { name: "Genesis 1", exact: true })).toBeVisible()
 
+  // Keep the active registration controlling this page so its replacement
+  // must wait for confirmation, just as it would during a real upgrade.
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
   await page.evaluate(async () => {
-    const config = (
-      globalThis as typeof globalThis & {
-        KJV_ONLY_CACHE_CONFIG?: {
-          cacheName: string
-          cachePrefix: string
-        }
-      }
-    ).KJV_ONLY_CACHE_CONFIG
-    if (!config) {
-      throw new Error("Missing application cache configuration")
-    }
-    const workerUrl = new URL("/sw.js", window.location.origin)
-    workerUrl.searchParams.set("cacheName", config.cacheName)
-    workerUrl.searchParams.set("cachePrefix", config.cachePrefix)
+    const workerUrl = new URL(navigator.serviceWorker.controller!.scriptURL)
     workerUrl.searchParams.set("upgrade-test", "1")
-    const readyRegistration = await navigator.serviceWorker.ready
-    await readyRegistration.unregister()
     const legacyCache = await caches.open("kjv-only-cache-obsolete-test")
     await legacyCache.put("/maps/geometry/migration-test.geojson", new Response("preserved map"))
     const downloads = await caches.open("kjv-only-downloads-v1")
     await downloads.put("/audio/migration-test.mp3", new Response("preserved audio"))
     await caches.open("unrelated-application-cache")
-    const registration = await navigator.serviceWorker.register(workerUrl.href, {
-      updateViaCache: "none",
-    })
-    const installingWorker = registration.installing
-    if (installingWorker && installingWorker.state !== "installed") {
-      await new Promise<void>((resolve, reject) => {
-        const timeoutId = window.setTimeout(
-          () => reject(new Error("Timed out waiting for the upgrade worker")),
-          30_000,
-        )
-        installingWorker.addEventListener("statechange", () => {
-          if (installingWorker.state === "installed") {
-            window.clearTimeout(timeoutId)
-            resolve()
-          } else if (installingWorker.state === "redundant") {
-            window.clearTimeout(timeoutId)
-            reject(new Error("The upgrade worker became redundant"))
-          }
-        })
-      })
-    }
-    if (!registration.waiting) {
-      throw new Error("The upgrade worker did not wait for confirmation")
-    }
+    await navigator.serviceWorker.register(workerUrl.href, { updateViaCache: "none" })
   })
 
-  await Promise.all([
-    page.waitForEvent("load"),
-    page.evaluate(async () => {
-      const registrations = await navigator.serviceWorker.getRegistrations()
-      const waitingWorker = registrations.find(
-        (registration) => registration.waiting,
-      )?.waiting
-      if (!waitingWorker) {
-        throw new Error("The upgrade worker is no longer waiting")
-      }
-      waitingWorker.postMessage({ type: "KJV_ONLY_SKIP_WAITING" })
-    }),
-  ])
+  const notice = page.getByRole("region", { name: "Application update" })
+  const update = notice.getByRole("button", { name: "Update Now", exact: true })
+  await expect(update).toBeVisible({ timeout: 30_000 })
+  await Promise.all([page.waitForEvent("load"), update.click()])
+  await expect.poll(() => page.evaluate(() => {
+    const controller = navigator.serviceWorker.controller
+    return controller && new URL(controller.scriptURL).searchParams.get("upgrade-test")
+  })).toBe("1")
 
   await expect
     .poll(

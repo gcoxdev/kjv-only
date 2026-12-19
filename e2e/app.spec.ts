@@ -1472,13 +1472,16 @@ test("preserves deferred PWA installation", async ({ page }) => {
   await page.goto("/")
   await expectReaderReady(page)
 
+  type InstallWindow = typeof window & { installPromptCalls: number }
+  const promptCalls = () => page.evaluate(() => (window as InstallWindow).installPromptCalls)
   await page.evaluate(() => {
+    const installWindow = window as InstallWindow
+    installWindow.installPromptCalls = 0
     const installPrompt = new Event("beforeinstallprompt")
     Object.defineProperties(installPrompt, {
       prompt: {
         value: async () => {
-          ;(window as typeof window & { installPromptCalled?: boolean })
-            .installPromptCalled = true
+          installWindow.installPromptCalls += 1
         },
       },
       userChoice: {
@@ -1490,18 +1493,14 @@ test("preserves deferred PWA installation", async ({ page }) => {
 
   await page.getByLabel("Open menu").click()
   await page.getByRole("menuitem", { name: "Download", exact: true }).click()
-  await expect(page.getByText("Ready to install", { exact: true })).toBeVisible()
-  await page.getByRole("button", { name: "Install App", exact: true }).click()
-  await expect(page.getByText("Installed", { exact: true })).toBeVisible()
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as typeof window & { installPromptCalled?: boolean })
-            .installPromptCalled,
-      ),
-    )
-    .toBe(true)
+  const offline = page.getByRole("tabpanel", { name: "Offline", exact: true })
+  const install = offline.getByRole("button", { name: "Install App", exact: true })
+  await expect(install).toBeEnabled()
+  expect(await promptCalls()).toBe(0)
+  await install.click()
+  await expect(offline.getByText("App installed on this device", { exact: true })).toBeVisible()
+  await expect(install).toBeHidden()
+  expect(await promptCalls()).toBe(1)
 })
 
 test("returns keyboard focus when the main menu closes", async ({ page }) => {
